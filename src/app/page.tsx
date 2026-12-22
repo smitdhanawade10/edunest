@@ -41,21 +41,21 @@ export default function HomePage() {
         <section className="relative overflow-hidden border-b border-border bg-grid-soft">
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-12 lg:px-8">
             <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3.5 py-1.5 text-xs font-semibold text-brand">
+              <div className="animate__animated animate__fadeInDown inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3.5 py-1.5 text-xs font-semibold text-brand">
                 <Sparkles className="h-3.5 w-3.5" />
                 Every tutor & course reviewed by admins
               </div>
 
-              <h1 className="font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem]">
+              <h1 className="animate__animated animate__fadeInUp anim-delay-1 font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem]">
                 Trusted 1-on-1 tutoring, booked in{" "}
                 <span className="text-brand">seconds.</span>
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+              <p className="animate__animated animate__fadeInUp anim-delay-2 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
                 EduNest connects parents with approved educators for focused live sessions. Browse vetted courses, pick an open slot with guaranteed zero double bookings, and track every class in one place.
               </p>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="animate__animated animate__fadeInUp anim-delay-3 flex flex-col gap-3 sm:flex-row">
                 <Link href="/courses">
                   <Button size="lg" className="w-full sm:w-auto">
                     Explore Courses
@@ -86,7 +86,7 @@ export default function HomePage() {
             </div>
 
             {/* Right visual summary card */}
-            <div className="lg:col-span-5">
+            <div className="animate__animated animate__fadeInRight anim-delay-2 lg:col-span-5">
               <div className="rounded-3xl border border-border bg-surface p-6 shadow-xl shadow-teal-950/5 sm:p-7">
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <div>
@@ -151,7 +151,7 @@ export default function HomePage() {
         {/* Value Props */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="animate__animated animate__fadeInUp anim-delay-1 rounded-2xl border border-border bg-surface p-6 transition-shadow hover:shadow-md">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
                 <ShieldCheck className="h-5.5 w-5.5" />
               </div>
@@ -163,7 +163,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="animate__animated animate__fadeInUp anim-delay-2 rounded-2xl border border-border bg-surface p-6 transition-shadow hover:shadow-md">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
                 <CalendarCheck2 className="h-5.5 w-5.5" />
               </div>
@@ -175,7 +175,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="animate__animated animate__fadeInUp anim-delay-3 rounded-2xl border border-border bg-surface p-6 transition-shadow hover:shadow-md">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                 <Users className="h-5.5 w-5.5" />
               </div>
@@ -236,7 +236,7 @@ export default function HomePage() {
 
         {/* CTA Banner */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-3xl bg-brand px-6 py-12 text-center text-white shadow-lg sm:px-12 sm:py-16">
+          <div className="animate__animated animate__fadeInUp overflow-hidden rounded-3xl bg-brand px-6 py-12 text-center text-white shadow-lg sm:px-12 sm:py-16">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
               Ready to book your first session?
             </h2>

@@ -46,7 +46,7 @@ function VerifyEmailForm() {
   }
 
   return (
-    <Card className="w-full max-w-md p-6 sm:p-8">
+    <Card className="animate__animated animate__fadeInUp w-full max-w-md p-6 sm:p-8">
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
           <MailCheck className="h-6 w-6" />

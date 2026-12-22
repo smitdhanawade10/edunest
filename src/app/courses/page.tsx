@@ -46,7 +46,7 @@ export default function CoursesPage() {
       <Navbar />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-8 space-y-2">
+        <div className="animate__animated animate__fadeInDown mb-8 space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand">
             Course Catalog
           </p>
@@ -59,7 +59,7 @@ export default function CoursesPage() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="mb-8 rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="animate__animated animate__fadeIn anim-delay-1 mb-8 rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div className="grid gap-3 md:grid-cols-12 md:items-end">
             <div className="md:col-span-6">
               <label

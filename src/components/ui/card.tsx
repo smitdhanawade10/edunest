@@ -71,7 +71,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <Card className="flex flex-col items-center justify-center px-6 py-14 text-center">
+    <Card className="animate__animated animate__fadeIn flex flex-col items-center justify-center px-6 py-14 text-center">
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
         {icon}
       </div>

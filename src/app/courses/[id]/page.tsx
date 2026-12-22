@@ -86,7 +86,7 @@ export default function CourseDetailsPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-12">
             {/* Left Details */}
-            <div className="space-y-6 lg:col-span-8">
+            <div className="animate__animated animate__fadeInUp space-y-6 lg:col-span-8">
               <div className="overflow-hidden rounded-3xl border border-border bg-surface">
                 <CourseCover course={course} className="aspect-[16/9] max-h-80 w-full" />
                 <div className="p-6 sm:p-8">
@@ -150,7 +150,7 @@ export default function CourseDetailsPage() {
             </div>
 
             {/* Right Booking Card */}
-            <div className="lg:col-span-4">
+            <div className="animate__animated animate__fadeInRight anim-delay-1 lg:col-span-4">
               <Card className="sticky top-24 p-6">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                   Session Fee

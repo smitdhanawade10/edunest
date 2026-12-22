@@ -221,10 +221,10 @@ export function DashboardShell({
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-zinc-900/40 backdrop-blur-[1px]"
+            className="animate__animated animate__fadeIn animate__faster fixed inset-0 bg-zinc-900/40 backdrop-blur-[1px]"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 max-w-[85vw] bg-surface shadow-xl">
+          <aside className="animate__animated animate__slideInLeft animate__faster relative z-10 h-full w-72 max-w-[85vw] bg-surface shadow-xl">
             {SidebarContent}
           </aside>
         </div>
@@ -249,7 +249,10 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main
+          key={pathname}
+          className="animate__animated animate__fadeIn animate__faster mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        >
           {children}
         </main>
       </div>

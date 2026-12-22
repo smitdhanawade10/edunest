@@ -116,7 +116,7 @@ export function Navbar() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="border-t border-border bg-surface px-4 py-4 md:hidden">
+        <div className="animate__animated animate__fadeInDown animate__faster border-t border-border bg-surface px-4 py-4 md:hidden">
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => (
               <Link

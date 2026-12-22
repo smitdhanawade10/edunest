@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { PortalProvider } from "@/components/providers/portal-provider";
+import "animate.css";
 import "./globals.css";
 
 const inter = Inter({

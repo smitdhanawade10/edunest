@@ -61,7 +61,7 @@ function LoginForm() {
 
   return (
     <div className="w-full max-w-4xl grid gap-6 lg:grid-cols-12 items-start">
-      <Card className="p-6 sm:p-8 lg:col-span-7">
+      <Card className="animate__animated animate__fadeInUp p-6 sm:p-8 lg:col-span-7">
         <div className="mb-6">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white">
             <GraduationCap className="h-5 w-5" />
@@ -126,7 +126,7 @@ function LoginForm() {
       </Card>
 
       {/* Quick Demo Switcher for Frontend Preview */}
-      <Card className="p-6 lg:col-span-5 bg-surface-muted/50">
+      <Card className="animate__animated animate__fadeInRight anim-delay-1 p-6 lg:col-span-5 bg-surface-muted/50">
         <p className="text-xs font-bold uppercase tracking-wide text-brand">
           Frontend Preview Mode
         </p>

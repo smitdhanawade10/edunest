@@ -41,6 +41,25 @@
   background-size: 32px 32px;
 }
 
+/* Tune animate.css for snappy, refined product motion */
+:root {
+  --animate-duration: 0.55s;
+  --animate-delay: 0.08s;
+}
+
+.anim-delay-1 {
+  animation-delay: 0.08s;
+}
+.anim-delay-2 {
+  animation-delay: 0.16s;
+}
+.anim-delay-3 {
+  animation-delay: 0.24s;
+}
+.anim-delay-4 {
+  animation-delay: 0.32s;
+}
+
 /* Subtle shimmer skeleton */
 @keyframes shimmer {
   0% {

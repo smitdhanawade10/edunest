@@ -62,7 +62,7 @@ function SignupForm() {
   }
 
   return (
-    <Card className="w-full max-w-lg p-6 sm:p-8">
+    <Card className="animate__animated animate__fadeInUp w-full max-w-lg p-6 sm:p-8">
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
           <GraduationCap className="h-6 w-6" />
