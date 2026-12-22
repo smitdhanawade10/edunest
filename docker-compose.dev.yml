@@ -1,0 +1,18 @@
+# Local PostgreSQL 18 for testing Prisma migrations and concurrent bookings before RDS setup
+# Run: docker compose -f docker-compose.dev.yml up -d
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: edunest-local-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: localdevpassword
+      POSTGRES_DB: tutoring_portal
+    ports:
+      - "5432:5432"
+    volumes:
+      - edunest_pg_data:/var/lib/postgresql/data
+
+volumes:
+  edunest_pg_data:

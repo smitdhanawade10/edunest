@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  PARENT
+}
+
+enum TeacherApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CourseStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELLED
+}
+
+model User {
+  id              String   @id @default(cuid())
+  cognitoSub      String   @unique
+  cognitoUsername String   @unique
+  email           String   @unique
+  fullName        String
+  role            Role
+  isBlocked       Boolean  @default(false)
+  emailVerified   Boolean  @default(false)
+  phone           String?
+  bio             String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  teacherProfile TeacherProfile?
+  courses        Course[]        @relation("TeacherCourses")
+  bookings       Booking[]       @relation("ParentBookings")
+  cancelledItems Booking[]       @relation("CancelledByUser")
+
+  @@index([role])
+  @@index([isBlocked])
+}
+
+model TeacherProfile {
+  id              String                @id @default(cuid())
+  userId          String                @unique
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects        String?
+  experienceYears Int?
+  approvalStatus  TeacherApprovalStatus @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([approvalStatus])
+}
+
+model Course {
+  id              String       @id @default(cuid())
+  teacherId       String
+  teacher         User         @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Cascade)
+  title           String
+  subject         String
+  description     String
+  priceCents      Int
+  coverImageKey   String?
+  status          CourseStatus @default(PENDING_REVIEW)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  slots TimeSlot[]
+
+  @@index([status])
+  @@index([subject])
+  @@index([teacherId])
+}
+
+model TimeSlot {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  startTime DateTime
+  endTime   DateTime
+  createdAt DateTime @default(now())
+
+  bookings Booking[]
+
+  @@unique([courseId, startTime, endTime])
+  @@index([courseId, startTime])
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  slotId             String
+  slot               TimeSlot      @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  parentId           String
+  parent             User          @relation("ParentBookings", fields: [parentId], references: [id], onDelete: Cascade)
+  status             BookingStatus @default(ACTIVE)
+  notes              String?
+  cancellationReason String?
+  cancelledAt        DateTime?
+  cancelledById      String?
+  cancelledBy        User?         @relation("CancelledByUser", fields: [cancelledById], references: [id])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([slotId, status])
+  @@index([parentId])
+  @@index([status])
+}
