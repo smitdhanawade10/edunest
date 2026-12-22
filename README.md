@@ -3,9 +3,9 @@
 A full-stack tutoring marketplace where approved teachers publish courses, parents reserve conflict-free class slots, and admins moderate teachers, courses, users, and bookings.
 
 ## Current Status
-- **Phase 1 (Complete):** Responsive Next.js (App Router + TypeScript) + Tailwind CSS frontend covering all required Public, Account, Parent, Teacher, Admin, and System pages with interactive client state, validation, loading/empty/error states, and cover image validation (JPG/PNG/WebP, max 2 MB).
-- **Phase 2 (Next):** Prisma ORM + PostgreSQL schema with partial unique index for atomic anti-double-booking + Next.js API routes.
-- **Phase 3 (Next):** AWS Cognito (`SECRET_HASH`, immutable `custom:role`, `httpOnly` cookies, JWKS verification) + private AWS S3 presigned URLs.
+- **Phase 1 (Complete):** Responsive Next.js 15 (App Router + TypeScript) + Tailwind CSS v4 frontend with `animate.css` + scroll-triggered reveals covering all required Public, Account, Parent, Teacher, Admin, and System pages.
+- **Phase 2 (Complete):** Prisma ORM + PostgreSQL 18 schema, SQL migration with partial unique index (`booking_one_active_per_slot`) and check constraints, seed script, server auth/Cognito/S3 libraries, and all 20 Next.js API Route Handlers (including atomic `$transaction` booking and concurrency test script).
+- **Phase 3 (Next):** Provision AWS Cognito + S3 (`ap-south-1`), connect frontend pages to the real API routes, and remove preview mode.
 - **Phase 4 (Next):** AWS `ap-south-1` deployment on EC2 (`t3.medium`, Ubuntu 24.04) with Docker Compose, Caddy, private RDS PostgreSQL 18, IAM Role, Elastic IP, and Session Manager.
 
 ## Tech Stack
