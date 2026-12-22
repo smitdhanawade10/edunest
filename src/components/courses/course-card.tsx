@@ -16,7 +16,7 @@ export function CourseCard({
   return (
     <Link
       href={`/courses/${course.id}`}
-      className="animate__animated animate__fadeInUp group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:-translate-y-0.5 hover:border-brand/35 hover:shadow-md"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg"
     >
       <CourseCover
         course={course}

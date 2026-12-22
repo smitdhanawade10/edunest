@@ -8,6 +8,7 @@ import { CourseCard } from "@/components/courses/course-card";
 import { EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { usePortal } from "@/components/providers/portal-provider";
 import { COURSE_SUBJECTS } from "@/lib/types";
 
@@ -156,7 +157,7 @@ export default function CoursesPage() {
           />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((course) => {
+            {filtered.map((course, idx) => {
               const openCount = slots.filter(
                 (s) =>
                   s.courseId === course.id &&
@@ -164,12 +165,18 @@ export default function CoursesPage() {
                   !getActiveBookingForSlot(s.id)
               ).length;
               return (
-                <CourseCard
+                <ScrollReveal
                   key={course.id}
-                  course={course}
-                  teacher={getUserById(course.teacherId)}
-                  openSlotCount={openCount}
-                />
+                  animation="animate__fadeInUp"
+                  delayMs={(idx % 3) * 90}
+                  className="h-full"
+                >
+                  <CourseCard
+                    course={course}
+                    teacher={getUserById(course.teacherId)}
+                    openSlotCount={openCount}
+                  />
+                </ScrollReveal>
               );
             })}
           </div>

@@ -15,6 +15,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CourseCard } from "@/components/courses/course-card";
 import { Button } from "@/components/ui/button";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { usePortal } from "@/components/providers/portal-provider";
 
 export default function HomePage() {
@@ -151,69 +152,77 @@ export default function HomePage() {
         {/* Value Props */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid gap-6 md:grid-cols-3">
-            <div className="animate__animated animate__fadeInUp anim-delay-1 rounded-2xl border border-border bg-surface p-6 transition-shadow hover:shadow-md">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                <ShieldCheck className="h-5.5 w-5.5" />
+            <ScrollReveal animation="animate__fadeInUp" delayMs={0} className="h-full">
+              <div className="h-full rounded-2xl border border-border bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <ShieldCheck className="h-5.5 w-5.5" />
+                </div>
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Curated & Approved
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Teachers must be approved before publishing, and every new or edited course returns to admin review before appearing publicly.
+                </p>
               </div>
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Curated & Approved
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Teachers must be approved before publishing, and every new or edited course returns to admin review before appearing publicly.
-              </p>
-            </div>
+            </ScrollReveal>
 
-            <div className="animate__animated animate__fadeInUp anim-delay-2 rounded-2xl border border-border bg-surface p-6 transition-shadow hover:shadow-md">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                <CalendarCheck2 className="h-5.5 w-5.5" />
+            <ScrollReveal animation="animate__fadeInUp" delayMs={100} className="h-full">
+              <div className="h-full rounded-2xl border border-border bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                  <CalendarCheck2 className="h-5.5 w-5.5" />
+                </div>
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Zero Double Bookings
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Each class slot accepts strictly one active booking—even if two parents click confirm at the exact same moment. Cancelled slots open right back up.
+                </p>
               </div>
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Zero Double Bookings
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Each class slot accepts strictly one active booking—even if two parents click confirm at the exact same moment. Cancelled slots open right back up.
-              </p>
-            </div>
+            </ScrollReveal>
 
-            <div className="animate__animated animate__fadeInUp anim-delay-3 rounded-2xl border border-border bg-surface p-6 transition-shadow hover:shadow-md">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                <Users className="h-5.5 w-5.5" />
+            <ScrollReveal animation="animate__fadeInUp" delayMs={200} className="h-full">
+              <div className="h-full rounded-2xl border border-border bg-surface p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Users className="h-5.5 w-5.5" />
+                </div>
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Built for Every Role
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Focused dashboards for Parents, Teachers, and Admins—with strict server-verified roles and instant account blocking when needed.
+                </p>
               </div>
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Built for Every Role
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Focused dashboards for Parents, Teachers, and Admins—with strict server-verified roles and instant account blocking when needed.
-              </p>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
 
         {/* Featured Courses */}
         <section className="border-t border-border bg-surface-muted/45 py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-                  Featured Courses
-                </p>
-                <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  Popular sessions this week
-                </h2>
+            <ScrollReveal animation="animate__fadeInUp">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+                    Featured Courses
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                    Popular sessions this week
+                  </h2>
+                </div>
+                <Link href="/courses">
+                  <Button variant="outline" size="sm">
+                    View all courses
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
               </div>
-              <Link href="/courses">
-                <Button variant="outline" size="sm">
-                  View all courses
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-            </div>
+            </ScrollReveal>
 
             {featured.length === 0 ? (
               <p className="mt-8 text-sm text-muted">No approved courses available yet.</p>
             ) : (
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {featured.map((course) => {
+                {featured.map((course, idx) => {
                   const openCount = slots.filter(
                     (s) =>
                       s.courseId === course.id &&
@@ -221,12 +230,18 @@ export default function HomePage() {
                       !getActiveBookingForSlot(s.id)
                   ).length;
                   return (
-                    <CourseCard
+                    <ScrollReveal
                       key={course.id}
-                      course={course}
-                      teacher={getUserById(course.teacherId)}
-                      openSlotCount={openCount}
-                    />
+                      animation="animate__fadeInUp"
+                      delayMs={idx * 100}
+                      className="h-full"
+                    >
+                      <CourseCard
+                        course={course}
+                        teacher={getUserById(course.teacherId)}
+                        openSlotCount={openCount}
+                      />
+                    </ScrollReveal>
                   );
                 })}
               </div>
@@ -236,7 +251,8 @@ export default function HomePage() {
 
         {/* CTA Banner */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="animate__animated animate__fadeInUp overflow-hidden rounded-3xl bg-brand px-6 py-12 text-center text-white shadow-lg sm:px-12 sm:py-16">
+          <ScrollReveal animation="animate__zoomIn">
+            <div className="overflow-hidden rounded-3xl bg-brand px-6 py-12 text-center text-white shadow-lg sm:px-12 sm:py-16">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
               Ready to book your first session?
             </h2>
@@ -262,7 +278,8 @@ export default function HomePage() {
                 </Button>
               </Link>
             </div>
-          </div>
+            </div>
+          </ScrollReveal>
         </section>
       </main>
 
