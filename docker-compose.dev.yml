@@ -12,7 +12,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - edunest_pg_data:/var/lib/postgresql/data
+      - edunest_pg_data:/var/lib/postgresql
 
 volumes:
   edunest_pg_data:
