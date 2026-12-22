@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #faf9f6;
+  --color-foreground: #18181b;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f1ec;
+  --color-border: #e6e2d8;
+  --color-brand: #0f5c52;
+  --color-brand-hover: #0b463e;
+  --color-brand-soft: #e8f3f1;
+  --color-accent: #d97706;
+  --color-accent-soft: #fef3c7;
+  --color-muted: #52525b;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle editorial grid pattern for hero backgrounds */
+.bg-grid-soft {
+  background-image:
+    linear-gradient(to right, rgba(15, 92, 82, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 92, 82, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Subtle shimmer skeleton */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #efece6 25%, #f7f5f0 50%, #efece6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
