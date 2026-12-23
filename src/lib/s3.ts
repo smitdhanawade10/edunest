@@ -21,7 +21,12 @@ let cachedRegion: string | null = null;
 function getS3Client(region: string): S3Client {
   if (!cachedS3 || cachedRegion !== region) {
     // No access keys are hardcoded — on EC2, the attached IAM Role provides credentials automatically.
-    cachedS3 = new S3Client({ region });
+    // WHEN_REQUIRED prevents AWS SDK v3.729+ from injecting CRC32 checksum headers into browser presigned PUT URLs.
+    cachedS3 = new S3Client({
+      region,
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
+    });
     cachedRegion = region;
   }
   return cachedS3;
