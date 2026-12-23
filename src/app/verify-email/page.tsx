@@ -138,7 +138,7 @@ function VerifyEmailForm() {
 
 export default function VerifyEmailPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-hero-mesh">
       <Navbar />
       <main className="mx-auto flex w-full flex-1 items-center justify-center px-4 py-12">
         <Suspense fallback={<div className="skeleton h-[420px] w-full max-w-md rounded-2xl" />}>

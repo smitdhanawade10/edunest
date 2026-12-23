@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { GraduationCap, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { usePortal } from "@/components/providers/portal-provider";
 import { apiRequest } from "@/lib/api-client";
@@ -63,16 +63,19 @@ function LoginForm() {
   }
 
   return (
-    <Card className="animate__animated animate__fadeInUp w-full max-w-md p-6 sm:p-8">
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
-          <GraduationCap className="h-6 w-6" />
+    <AuthShell
+      title="Welcome back to your learning hub"
+      subtitle="Log in to manage upcoming 1-on-1 sessions, review courses, or approve new mentors."
+    >
+      <div className="mb-6">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-600 text-white lg:hidden">
+          <GraduationCap className="h-5 w-5" />
         </div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-          Welcome back to EduNest
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+          Log in to EduNest
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Log in securely with your AWS Cognito email and password.
+          Sign in securely with your AWS Cognito email and password.
         </p>
       </div>
 
@@ -120,26 +123,26 @@ function LoginForm() {
       </form>
 
       <div className="mt-5 flex items-center justify-center gap-1.5 text-xs text-muted">
-        <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
         Secured with httpOnly JWT cookies &amp; immutable roles
       </div>
 
       <p className="mt-5 text-center text-sm text-muted">
         New to EduNest?{" "}
-        <Link href="/signup" className="font-semibold text-brand hover:underline">
+        <Link href="/signup" className="font-bold text-brand hover:underline">
           Create an account
         </Link>
       </p>
-    </Card>
+    </AuthShell>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-hero-mesh">
       <Navbar />
       <main className="mx-auto flex w-full flex-1 items-center justify-center px-4 py-12">
-        <Suspense fallback={<div className="skeleton h-[440px] w-full max-w-md rounded-2xl" />}>
+        <Suspense fallback={<div className="skeleton h-[460px] w-full max-w-5xl rounded-[2rem]" />}>
           <LoginForm />
         </Suspense>
       </main>

@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #faf9f6;
-  --color-foreground: #18181b;
+  --color-background: #f8f9ff;
+  --color-foreground: #14172b;
   --color-surface: #ffffff;
-  --color-surface-muted: #f3f1ec;
-  --color-border: #e6e2d8;
-  --color-brand: #0f5c52;
-  --color-brand-hover: #0b463e;
-  --color-brand-soft: #e8f3f1;
-  --color-accent: #d97706;
-  --color-accent-soft: #fef3c7;
-  --color-muted: #52525b;
+  --color-surface-muted: #f0f2fc;
+  --color-border: #e3e7f5;
+  --color-brand: #4338ca;
+  --color-brand-hover: #3730a3;
+  --color-brand-soft: #eef2ff;
+  --color-accent: #f59e0b;
+  --color-accent-soft: #fffbeb;
+  --color-mint: #10b981;
+  --color-mint-soft: #ecfdf5;
+  --color-muted: #5a607f;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
@@ -33,12 +35,41 @@
   }
 }
 
-/* Subtle editorial grid pattern for hero backgrounds */
-.bg-grid-soft {
+/* Soft playful learning-platform dot grid & mesh backdrop */
+.bg-hero-mesh {
+  background-color: #f8f9ff;
   background-image:
-    linear-gradient(to right, rgba(15, 92, 82, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 92, 82, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(circle at 12% 18%, rgba(67, 56, 202, 0.11), transparent 36%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.14), transparent 34%),
+    radial-gradient(circle at 74% 84%, rgba(16, 185, 129, 0.09), transparent 36%);
+}
+
+.bg-dot-pattern {
+  background-image: radial-gradient(rgba(67, 56, 202, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.bg-cover-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
+  background-size: 16px 16px;
+}
+
+/* Subtle floating motion for decorative hero chips */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.8s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatSlow 5.4s ease-in-out 1.2s infinite;
 }
 
 /* Tune animate.css for snappy, refined product motion */
@@ -71,7 +102,14 @@
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #efece6 25%, #f7f5f0 50%, #efece6 75%);
+  background: linear-gradient(90deg, #eef0fa 25%, #f6f7fd 50%, #eef0fa 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-delayed {
+    animation: none;
+  }
 }

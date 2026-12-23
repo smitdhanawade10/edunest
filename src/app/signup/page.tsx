@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, GraduationCap, Users } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { usePortal } from "@/components/providers/portal-provider";
 import { apiRequest } from "@/lib/api-client";
@@ -72,12 +72,15 @@ function SignupForm() {
   }
 
   return (
-    <Card className="animate__animated animate__fadeInUp w-full max-w-lg p-6 sm:p-8">
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
-          <GraduationCap className="h-6 w-6" />
+    <AuthShell
+      title="Start personalized 1-on-1 learning"
+      subtitle="Join as a Parent to book verified tutors, or apply as a Teacher to publish structured courses and share your expertise."
+    >
+      <div className="mb-6">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-600 text-white lg:hidden">
+          <GraduationCap className="h-5 w-5" />
         </div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           Create your EduNest account
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -190,20 +193,20 @@ function SignupForm() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand hover:underline">
+        <Link href="/login" className="font-bold text-brand hover:underline">
           Log in
         </Link>
       </p>
-    </Card>
+    </AuthShell>
   );
 }
 
 export default function SignupPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-hero-mesh">
       <Navbar />
       <main className="mx-auto flex w-full flex-1 items-center justify-center px-4 py-12">
-        <Suspense fallback={<div className="skeleton h-[520px] w-full max-w-lg rounded-2xl" />}>
+        <Suspense fallback={<div className="skeleton h-[540px] w-full max-w-5xl rounded-[2rem]" />}>
           <SignupForm />
         </Suspense>
       </main>

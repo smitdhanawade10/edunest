@@ -22,12 +22,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const base =
-      "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55 cursor-pointer";
+      "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55 cursor-pointer active:scale-[0.98]";
 
     const variants = {
-      primary: "bg-brand text-white hover:bg-brand-hover shadow-sm",
-      secondary: "bg-brand-soft text-brand hover:bg-[#dcece9]",
-      outline: "border border-border bg-surface text-foreground hover:bg-surface-muted",
+      primary:
+        "bg-gradient-to-r from-indigo-700 to-indigo-600 text-white hover:from-indigo-800 hover:to-indigo-700 shadow-[0_6px_18px_-6px_rgba(67,56,202,0.55)]",
+      secondary: "bg-brand-soft text-brand hover:bg-indigo-100",
+      outline:
+        "border border-border bg-surface text-foreground hover:border-brand/40 hover:bg-brand-soft/40",
       ghost: "text-muted hover:bg-surface-muted hover:text-foreground",
       danger: "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
     };

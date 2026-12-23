@@ -132,8 +132,8 @@ export function DashboardShell({
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold text-foreground">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
-            <GraduationCap className="h-4 w-4" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-700 to-violet-600 text-white shadow-sm">
+            <GraduationCap className="h-4.5 w-4.5" />
           </span>
           <span>
             Edu<span className="text-brand">Nest</span>

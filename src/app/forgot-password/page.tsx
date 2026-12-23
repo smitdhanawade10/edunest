@@ -86,7 +86,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-hero-mesh">
       <Navbar />
       <main className="mx-auto flex w-full flex-1 items-center justify-center px-4 py-12">
         <Card className="animate__animated animate__fadeInUp w-full max-w-md p-6 sm:p-8">

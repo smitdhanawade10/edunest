@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, Calculator, Code2, FlaskConical, Globe, Leaf, PenTool, Atom } from "lucide-react";
+import { BookOpen, Calculator, Code2, FlaskConical, Globe, Leaf, PenTool, Atom, Sparkles } from "lucide-react";
 import type { Course } from "@/lib/types";
 import { cn, getCoverGradient } from "@/lib/utils";
 
@@ -31,6 +31,10 @@ export function CourseCover({
           alt={course.title}
           className="h-full w-full object-cover"
         />
+        <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-foreground shadow-sm backdrop-blur-sm">
+          <SubjectIcon subject={course.subject} className="h-3.5 w-3.5 text-brand" />
+          {course.subject}
+        </span>
       </div>
     );
   }
@@ -43,19 +47,33 @@ export function CourseCover({
         className
       )}
     >
-      <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
-      <div className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-black/10" />
-      <div className="relative flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm">
+      <div className="bg-cover-dots pointer-events-none absolute inset-0 opacity-60" />
+      <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-sm" />
+      <div className="pointer-events-none absolute -bottom-10 -left-8 h-28 w-28 rounded-full bg-amber-300/20 blur-sm" />
+
+      <div className="relative flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-sm">
           <SubjectIcon subject={course.subject} className="h-3.5 w-3.5" />
           {course.subject}
         </span>
-      </div>
-      <div className="relative flex items-end justify-between gap-2">
-        <span className="font-display text-sm font-semibold text-white/90 line-clamp-1">
-          EduNest Live Class
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/95 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 shadow-sm">
+          <Sparkles className="h-2.5 w-2.5" />
+          1-on-1 Live
         </span>
-        <SubjectIcon subject={course.subject} className="h-8 w-8 shrink-0 text-white/30" />
+      </div>
+
+      <div className="relative flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
+            EduNest Program
+          </p>
+          <p className="font-display text-sm font-bold text-white line-clamp-1">
+            Interactive Mentorship
+          </p>
+        </div>
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+          <SubjectIcon subject={course.subject} className="h-6 w-6 text-white" />
+        </div>
       </div>
     </div>
   );
