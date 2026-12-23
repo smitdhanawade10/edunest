@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CalendarDays, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
@@ -9,52 +9,67 @@ import { usePortal } from "@/components/providers/portal-provider";
 import { CourseCover } from "@/components/courses/course-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
+import { apiRequest } from "@/lib/api-client";
+import type { Course } from "@/lib/types";
 import { formatPrice, formatSlotRange } from "@/lib/utils";
 
 export default function BookSlotPage() {
   const params = useParams<{ courseId: string }>();
   const router = useRouter();
-  const {
-    getCourseById,
-    getUserById,
-    slots,
-    getActiveBookingForSlot,
-    bookSlot,
-    notify,
-  } = usePortal();
+  const { notify } = usePortal();
 
-  const course = getCourseById(params.courseId);
-  const teacher = course ? getUserById(course.teacherId) : undefined;
+  const [course, setCourse] = useState<Course | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const upcomingSlots = course
-    ? slots
-        .filter(
-          (s) =>
-            s.courseId === course.id && new Date(s.startTime).getTime() > Date.now()
-        )
-        .sort(
-          (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-        )
-    : [];
+  const loadCourse = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiRequest<{ course: Course }>(`/api/courses/${params.courseId}`);
+      setCourse(data.course);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Course not found.");
+      setCourse(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [params.courseId]);
 
-  function handleConfirm() {
+  useEffect(() => {
+    loadCourse();
+  }, [loadCourse]);
+
+  const upcomingSlots = course?.slots ?? [];
+
+  async function handleConfirm() {
     setError(null);
     if (!selectedSlotId) {
       setError("Please select an available time slot first.");
       return;
     }
-    const res = bookSlot(selectedSlotId, notes);
-    if (!res.ok) {
-      setError(res.error ?? "Unable to book slot.");
-      return;
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/bookings", {
+        method: "POST",
+        body: JSON.stringify({ slotId: selectedSlotId, notes: notes.trim() || undefined }),
+      });
+      notify("Slot booked successfully! No payment needed.", "success");
+      router.push("/parent/bookings");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to book slot.";
+      setError(msg);
+      // Reload slots so if someone beat us to it (409 Conflict), UI reflects it instantly
+      await loadCourse();
+      setSelectedSlotId("");
+    } finally {
+      setSubmitting(false);
     }
-    notify("Slot booked successfully! No payment needed.", "success");
-    router.push("/parent/bookings");
   }
 
   return (
@@ -68,11 +83,15 @@ export default function BookSlotPage() {
           Back to course details
         </Link>
 
-        {!course || course.status !== "APPROVED" ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : !course || course.status !== "APPROVED" ? (
           <EmptyState
             icon={<CalendarDays className="h-6 w-6" />}
             title="Course unavailable for booking"
-            description="This course is either pending review or no longer accepting bookings."
+            description={
+              error || "This course is either pending review or no longer accepting bookings."
+            }
             action={
               <Link href="/courses">
                 <Button>Browse Approved Courses</Button>
@@ -109,7 +128,7 @@ export default function BookSlotPage() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {upcomingSlots.map((slot) => {
-                    const booked = !!getActiveBookingForSlot(slot.id);
+                    const booked = !!slot.isBooked;
                     const selected = selectedSlotId === slot.id;
                     return (
                       <button
@@ -168,9 +187,9 @@ export default function BookSlotPage() {
                     <h2 className="mt-2 font-display text-lg font-bold text-foreground">
                       {course.title}
                     </h2>
-                    {teacher && (
+                    {course.teacher && (
                       <p className="mt-1 text-xs text-muted">
-                        Tutor: <strong className="text-foreground">{teacher.fullName}</strong>
+                        Tutor: <strong className="text-foreground">{course.teacher.fullName}</strong>
                       </p>
                     )}
                   </div>
@@ -185,7 +204,7 @@ export default function BookSlotPage() {
                   <div className="flex items-start gap-2 rounded-xl bg-brand-soft/60 p-3 text-xs text-brand">
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      Atomic reservation ensures no double booking even if two parents book simultaneously. No payment needed.
+                      Database-enforced atomic reservation ensures zero double bookings even under simultaneous requests.
                     </span>
                   </div>
 
@@ -193,6 +212,7 @@ export default function BookSlotPage() {
                     className="w-full"
                     size="lg"
                     disabled={!selectedSlotId}
+                    loading={submitting}
                     onClick={handleConfirm}
                   >
                     <CheckCircle2 className="h-4.5 w-4.5" />

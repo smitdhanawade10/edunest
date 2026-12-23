@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarDays, ArrowRight } from "lucide-react";
-import type { Course, User } from "@/lib/types";
+import type { Course, PublicTeacher } from "@/lib/types";
 import { formatPrice, getInitials } from "@/lib/utils";
 import { CourseCover } from "./course-cover";
 
@@ -10,9 +10,10 @@ export function CourseCard({
   openSlotCount,
 }: {
   course: Course;
-  teacher?: User;
+  teacher?: PublicTeacher;
   openSlotCount: number;
 }) {
+  const resolvedTeacher = teacher ?? course.teacher;
   return (
     <Link
       href={`/courses/${course.id}`}
@@ -30,18 +31,18 @@ export function CourseCard({
         </div>
         <p className="mt-2 text-sm text-muted line-clamp-2">{course.description}</p>
 
-        {teacher && (
+        {resolvedTeacher && (
           <div className="mt-4 flex items-center gap-2.5">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand">
-              {getInitials(teacher.fullName)}
+              {getInitials(resolvedTeacher.fullName)}
             </div>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-foreground">
-                {teacher.fullName}
+                {resolvedTeacher.fullName}
               </p>
-              {teacher.teacherProfile && (
+              {resolvedTeacher.teacherProfile?.experienceYears != null && (
                 <p className="truncate text-[11px] text-muted">
-                  {teacher.teacherProfile.experienceYears} yrs experience
+                  {resolvedTeacher.teacherProfile.experienceYears} yrs experience
                 </p>
               )}
             </div>

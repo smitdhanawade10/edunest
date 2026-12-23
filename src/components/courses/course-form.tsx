@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { UploadCloud, X, AlertTriangle } from "lucide-react";
 import { COURSE_SUBJECTS, type Course } from "@/lib/types";
 import { courseSchema, validateImageFile } from "@/lib/validators";
+import { apiRequest } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -13,21 +14,22 @@ export interface CourseFormValues {
   subject: string;
   description: string;
   priceCents: number;
-  coverImageKey?: string;
-  coverImageUrl?: string;
+  coverImageKey?: string | null;
 }
 
 export function CourseForm({
   initialCourse,
   submitLabel,
   isEdit = false,
+  submitting = false,
   onSubmit,
   onCancel,
 }: {
   initialCourse?: Course;
   submitLabel: string;
   isEdit?: boolean;
-  onSubmit: (values: CourseFormValues) => void;
+  submitting?: boolean;
+  onSubmit: (values: CourseFormValues) => Promise<void> | void;
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(initialCourse?.title ?? "");
@@ -36,17 +38,17 @@ export function CourseForm({
   const [priceInr, setPriceInr] = useState(
     initialCourse ? String(initialCourse.priceCents / 100) : ""
   );
-  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(
-    initialCourse?.coverImageUrl
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    initialCourse?.coverImageUrl ?? null
   );
-  const [coverImageKey, setCoverImageKey] = useState<string | undefined>(
+  const [coverImageKey, setCoverImageKey] = useState<string | null | undefined>(
     initialCourse?.coverImageKey
   );
   const [fileError, setFileError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     setFileError(null);
     if (!file) return;
@@ -58,24 +60,50 @@ export function CourseForm({
       return;
     }
 
-    // In production, this requests a presigned S3 PUT URL from POST /api/uploads/presign.
-    // For Phase 1 frontend preview, we read a local data URL and keep the exact key format.
     setUploading(true);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      setCoverImageUrl(typeof reader.result === "string" ? reader.result : undefined);
-      setCoverImageKey(`courses/preview/${Date.now()}.${ext}`);
+    try {
+      // 1. Ask our server for a short-lived presigned PUT URL (Teacher only, image <= 2 MB)
+      const presigned = await apiRequest<{ uploadUrl: string; key: string }>(
+        "/api/uploads/presign",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            contentType: file.type,
+            fileSize: file.size,
+          }),
+        }
+      );
+
+      // 2. Upload image binary directly from the browser to the private S3 bucket
+      const uploadRes = await fetch(presigned.uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": file.type,
+        },
+        body: file,
+      });
+
+      if (!uploadRes.ok) {
+        throw new Error(
+          "Upload to S3 failed. Confirm bucket CORS allows this origin and EC2 IAM role has s3:PutObject."
+        );
+      }
+
+      setCoverImageKey(presigned.key);
+      setPreviewUrl(URL.createObjectURL(file));
+    } catch (err) {
+      setFileError(
+        err instanceof Error
+          ? err.message
+          : "Could not upload image to S3. Please try again."
+      );
+      e.target.value = "";
+    } finally {
       setUploading(false);
-    };
-    reader.onerror = () => {
-      setFileError("Could not read image file. Please try another image.");
-      setUploading(false);
-    };
-    reader.readAsDataURL(file);
+    }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = courseSchema.safeParse({ title, subject, description, priceInr });
     if (!parsed.success) {
@@ -88,13 +116,12 @@ export function CourseForm({
       return;
     }
     setErrors({});
-    onSubmit({
+    await onSubmit({
       title: parsed.data.title,
       subject: parsed.data.subject,
       description: parsed.data.description,
       priceCents: Math.round(parsed.data.priceInr * 100),
-      coverImageKey,
-      coverImageUrl,
+      coverImageKey: coverImageKey ?? null,
     });
   }
 
@@ -162,27 +189,30 @@ export function CourseForm({
           hint={`${description.length}/1500 characters`}
         />
 
-        {/* Cover Image Upload (S3 presigned flow ready) */}
+        {/* Real AWS S3 Presigned Image Upload */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-foreground">
-            Cover Image <span className="font-normal text-muted">(Optional · JPG, PNG, WebP · Max 2 MB)</span>
+            Cover Image{" "}
+            <span className="font-normal text-muted">
+              (Optional · JPG, PNG, WebP · Max 2 MB)
+            </span>
           </label>
 
-          {coverImageUrl ? (
+          {previewUrl ? (
             <div className="relative overflow-hidden rounded-2xl border border-border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={coverImageUrl}
+                src={previewUrl}
                 alt="Course cover preview"
                 className="aspect-[16/9] max-h-64 w-full object-cover"
               />
               <button
                 type="button"
                 onClick={() => {
-                  setCoverImageUrl(undefined);
-                  setCoverImageKey(undefined);
+                  setPreviewUrl(null);
+                  setCoverImageKey(null);
                 }}
-                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-zinc-900/75 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-zinc-900"
+                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-zinc-900/75 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-zinc-900 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
                 Remove
@@ -194,15 +224,16 @@ export function CourseForm({
                 <UploadCloud className="h-6 w-6" />
               </div>
               <p className="text-sm font-semibold text-foreground">
-                {uploading ? "Processing image..." : "Click to upload a cover image"}
+                {uploading ? "Uploading to S3..." : "Click to upload a cover image"}
               </p>
               <p className="mt-1 text-xs text-muted">
-                PNG, JPG, or WebP up to 2 MB (uploaded privately to AWS S3 via presigned URL)
+                PNG, JPG, or WebP up to 2 MB (direct upload to private AWS S3 via presigned URL)
               </p>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="sr-only"
+                disabled={uploading}
                 onChange={handleFileChange}
               />
             </label>
@@ -213,10 +244,10 @@ export function CourseForm({
       </Card>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
           Cancel
         </Button>
-        <Button type="submit" loading={uploading}>
+        <Button type="submit" loading={uploading || submitting}>
           {submitLabel}
         </Button>
       </div>

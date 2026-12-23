@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -18,41 +18,38 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { usePortal } from "@/components/providers/portal-provider";
+import { apiRequest } from "@/lib/api-client";
+import type { Course } from "@/lib/types";
 import { formatPrice, formatSlotRange, getInitials } from "@/lib/utils";
 
 export default function CourseDetailsPage() {
   const params = useParams<{ id: string }>();
-  const {
-    ready,
-    currentUser,
-    getCourseById,
-    getUserById,
-    slots,
-    getActiveBookingForSlot,
-  } = usePortal();
+  const { currentUser } = usePortal();
+  const [course, setCourse] = useState<Course | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const course = getCourseById(params.id);
-  const teacher = course ? getUserById(course.teacherId) : undefined;
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await apiRequest<{ course: Course }>(`/api/courses/${params.id}`);
+        if (active) setCourse(data.course);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Course not found.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
 
-  const isVisible =
-    course &&
-    ((course.status === "APPROVED" &&
-      teacher &&
-      !teacher.isBlocked &&
-      teacher.teacherProfile?.approvalStatus === "APPROVED") ||
-      currentUser?.role === "ADMIN" ||
-      currentUser?.id === course.teacherId);
-
-  const upcomingSlots = course
-    ? slots
-        .filter(
-          (s) =>
-            s.courseId === course.id && new Date(s.startTime).getTime() > Date.now()
-        )
-        .sort(
-          (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-        )
-    : [];
+  const upcomingSlots = course?.slots ?? [];
+  const teacher = course?.teacher;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -67,16 +64,19 @@ export default function CourseDetailsPage() {
           Back to courses
         </Link>
 
-        {!ready ? (
+        {loading ? (
           <div className="space-y-4">
             <div className="skeleton h-64 rounded-3xl" />
             <div className="skeleton h-40 rounded-2xl" />
           </div>
-        ) : !course || !isVisible ? (
+        ) : !course || error ? (
           <EmptyState
             icon={<CalendarDays className="h-6 w-6" />}
             title="Course not available"
-            description="This course may have been removed, edited for re-approval, or doesn't exist."
+            description={
+              error ||
+              "This course may have been removed, edited for re-approval, or doesn't exist."
+            }
             action={
               <Link href="/courses">
                 <Button>Browse approved courses</Button>
@@ -112,7 +112,6 @@ export default function CourseDetailsPage() {
                 </div>
               </div>
 
-              {/* Teacher Info */}
               {teacher && (
                 <Card className="p-6">
                   <h2 className="font-display text-lg font-bold text-foreground">
@@ -136,12 +135,15 @@ export default function CourseDetailsPage() {
                       </div>
                       {teacher.teacherProfile && (
                         <p className="text-xs font-medium text-muted">
-                          {teacher.teacherProfile.subjects} ·{" "}
-                          {teacher.teacherProfile.experienceYears} years experience
+                          {teacher.teacherProfile.subjects || course.subject}
+                          {teacher.teacherProfile.experienceYears != null
+                            ? ` · ${teacher.teacherProfile.experienceYears} years experience`
+                            : ""}
                         </p>
                       )}
                       <p className="text-sm leading-relaxed text-muted">
-                        {teacher.bio || "Passionate educator dedicated to personalized student growth."}
+                        {teacher.bio ||
+                          "Passionate educator dedicated to personalized student growth."}
                       </p>
                     </div>
                   </div>
@@ -167,7 +169,7 @@ export default function CourseDetailsPage() {
                       Upcoming Slots
                     </h3>
                     <span className="text-xs text-muted">
-                      {upcomingSlots.filter((s) => !getActiveBookingForSlot(s.id)).length} open
+                      {upcomingSlots.filter((s) => !s.isBooked).length} open
                     </span>
                   </div>
 
@@ -177,33 +179,30 @@ export default function CourseDetailsPage() {
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {upcomingSlots.slice(0, 5).map((slot) => {
-                        const isBooked = !!getActiveBookingForSlot(slot.id);
-                        return (
-                          <div
-                            key={slot.id}
-                            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${
-                              isBooked
-                                ? "border-border bg-surface-muted/70 text-muted"
-                                : "border-brand/20 bg-brand-soft/45 text-foreground"
-                            }`}
-                          >
-                            <span className="inline-flex items-center gap-1.5 font-medium">
-                              <Clock className="h-3.5 w-3.5 shrink-0 text-brand" />
-                              {formatSlotRange(slot.startTime, slot.endTime)}
-                            </span>
-                            {isBooked ? (
-                              <Badge tone="neutral" className="text-[10px]">
-                                Booked
-                              </Badge>
-                            ) : (
-                              <Badge tone="success" className="text-[10px]">
-                                Open
-                              </Badge>
-                            )}
-                          </div>
-                        );
-                      })}
+                      {upcomingSlots.slice(0, 5).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${
+                            slot.isBooked
+                              ? "border-border bg-surface-muted/70 text-muted"
+                              : "border-brand/20 bg-brand-soft/45 text-foreground"
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-brand" />
+                            {formatSlotRange(slot.startTime, slot.endTime)}
+                          </span>
+                          {slot.isBooked ? (
+                            <Badge tone="neutral" className="text-[10px]">
+                              Booked
+                            </Badge>
+                          ) : (
+                            <Badge tone="success" className="text-[10px]">
+                              Open
+                            </Badge>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -211,12 +210,17 @@ export default function CourseDetailsPage() {
                 <div className="mt-5 space-y-2.5">
                   {currentUser?.role === "PARENT" ? (
                     <Link href={`/parent/book/${course.id}`} className="block">
-                      <Button className="w-full" size="lg" disabled={course.status !== "APPROVED"}>
+                      <Button
+                        className="w-full"
+                        size="lg"
+                        disabled={course.status !== "APPROVED"}
+                      >
                         <CheckCircle2 className="h-4.5 w-4.5" />
                         Book a Slot
                       </Button>
                     </Link>
-                  ) : currentUser?.role === "TEACHER" && currentUser.id === course.teacherId ? (
+                  ) : currentUser?.role === "TEACHER" &&
+                    currentUser.id === course.teacherId ? (
                     <div className="grid gap-2">
                       <Link href={`/teacher/courses/${course.id}/slots`}>
                         <Button className="w-full">Manage Slots</Button>

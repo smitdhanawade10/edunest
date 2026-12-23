@@ -86,8 +86,12 @@ export async function GET(req: Request) {
         },
         slots: {
           where: { startTime: { gt: now } },
+          orderBy: { startTime: "asc" },
           select: {
             id: true,
+            courseId: true,
+            startTime: true,
+            endTime: true,
             bookings: {
               where: { status: "ACTIVE" },
               select: { id: true },
@@ -118,6 +122,13 @@ export async function GET(req: Request) {
           updatedAt: course.updatedAt,
           teacher: course.teacher,
           openSlotCount,
+          slots: course.slots.map((s) => ({
+            id: s.id,
+            courseId: s.courseId,
+            startTime: s.startTime,
+            endTime: s.endTime,
+            isBooked: s.bookings.length > 0,
+          })),
         };
       })
     );

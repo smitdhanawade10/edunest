@@ -8,15 +8,18 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { apiRequest } from "@/lib/api-client";
+import type { User } from "@/lib/types";
 import { profileSchema } from "@/lib/validators";
 import { getInitials } from "@/lib/utils";
 
 export default function ParentProfilePage() {
-  const { currentUser, updateProfile, notify } = usePortal();
+  const { currentUser, setCurrentUser, notify } = usePortal();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
@@ -26,7 +29,7 @@ export default function ParentProfilePage() {
     }
   }, [currentUser]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = profileSchema.safeParse({ fullName, phone, bio });
     if (!parsed.success) {
@@ -39,12 +42,19 @@ export default function ParentProfilePage() {
       return;
     }
     setErrors({});
-    const res = updateProfile(parsed.data);
-    if (!res.ok) {
-      notify(res.error ?? "Update failed.", "error");
-      return;
+    setSaving(true);
+    try {
+      const data = await apiRequest<{ user: User }>("/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify(parsed.data),
+      });
+      setCurrentUser(data.user);
+      notify("Profile updated!", "success");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Update failed.", "error");
+    } finally {
+      setSaving(false);
     }
-    notify("Profile updated!", "success");
   }
 
   return (
@@ -58,7 +68,7 @@ export default function ParentProfilePage() {
             My Profile
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Your email and role (`custom:role`) are managed securely by AWS Cognito and cannot be changed here.
+            Your email and role (<code>custom:role</code>) are managed securely by AWS Cognito and cannot be changed here.
           </p>
         </div>
 
@@ -105,7 +115,7 @@ export default function ParentProfilePage() {
               onChange={(e) => setBio(e.target.value)}
             />
             <div className="flex justify-end pt-2">
-              <Button type="submit">
+              <Button type="submit" loading={saving}>
                 <Save className="h-4 w-4" />
                 Save Changes
               </Button>

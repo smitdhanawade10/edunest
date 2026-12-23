@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { usePortal } from "@/components/providers/portal-provider";
+import { apiRequest } from "@/lib/api-client";
 import {
   forgotPasswordConfirmSchema,
   forgotPasswordRequestSchema,
@@ -24,21 +25,36 @@ export default function ForgotPasswordPage() {
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleRequest(e: React.FormEvent) {
+  async function handleRequest(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
     const parsed = forgotPasswordRequestSchema.safeParse({ email });
     if (!parsed.success) {
       setErrors({ email: parsed.error.issues[0]?.message ?? "Enter a valid email." });
       return;
     }
     setErrors({});
-    setStep("confirm");
-    notify("Reset code sent to your email (preview: enter any 6 digits).", "info");
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify(parsed.data),
+      });
+      setStep("confirm");
+      notify("If an account exists for that email, a reset code has been sent.", "info");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not send reset code.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function handleConfirm(e: React.FormEvent) {
+  async function handleConfirm(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
     const parsed = forgotPasswordConfirmSchema.safeParse({
       email,
       code,
@@ -54,8 +70,19 @@ export default function ForgotPasswordPage() {
       return;
     }
     setErrors({});
-    notify("Password updated! Please log in with your new password.", "success");
-    router.push("/login");
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify(parsed.data),
+      });
+      notify("Password updated! Please log in with your new password.", "success");
+      router.push("/login");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not reset password.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -77,6 +104,12 @@ export default function ForgotPasswordPage() {
             </p>
           </div>
 
+          {formError && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+              {formError}
+            </div>
+          )}
+
           {step === "request" ? (
             <form onSubmit={handleRequest} className="space-y-4" noValidate>
               <Input
@@ -88,7 +121,7 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 error={errors.email}
               />
-              <Button type="submit" className="w-full" size="lg">
+              <Button type="submit" className="w-full" size="lg" loading={submitting}>
                 Send Reset Code
               </Button>
             </form>
@@ -114,12 +147,15 @@ export default function ForgotPasswordPage() {
                 error={errors.newPassword}
                 hint="8+ chars with uppercase, lowercase, number, and symbol."
               />
-              <Button type="submit" className="w-full" size="lg">
+              <Button type="submit" className="w-full" size="lg" loading={submitting}>
                 Reset Password
               </Button>
               <button
                 type="button"
-                onClick={() => setStep("request")}
+                onClick={() => {
+                  setStep("request");
+                  setFormError(null);
+                }}
                 className="w-full text-center text-xs font-medium text-muted hover:text-foreground cursor-pointer"
               >
                 Use a different email

@@ -7,11 +7,11 @@ export type CourseStatus = "PENDING_REVIEW" | "APPROVED" | "REJECTED";
 export type BookingStatus = "ACTIVE" | "CANCELLED";
 
 export interface TeacherProfile {
-  subjects: string;
-  experienceYears: number;
+  subjects?: string | null;
+  experienceYears?: number | null;
   approvalStatus: TeacherApprovalStatus;
-  rejectionReason?: string;
-  reviewedAt?: string;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
 }
 
 export interface User {
@@ -21,10 +21,31 @@ export interface User {
   role: Role;
   isBlocked: boolean;
   emailVerified: boolean;
-  phone?: string;
-  bio?: string;
+  phone?: string | null;
+  bio?: string | null;
   createdAt: string;
-  teacherProfile?: TeacherProfile;
+  teacherProfile?: TeacherProfile | null;
+}
+
+export interface PublicTeacher {
+  id: string;
+  fullName: string;
+  bio?: string | null;
+  isBlocked?: boolean;
+  teacherProfile?: {
+    subjects?: string | null;
+    experienceYears?: number | null;
+    approvalStatus: TeacherApprovalStatus;
+  } | null;
+}
+
+export interface TimeSlot {
+  id: string;
+  courseId: string;
+  startTime: string;
+  endTime: string;
+  isBooked?: boolean;
+  bookedBy?: { id: string; fullName: string; email: string } | null;
 }
 
 export interface Course {
@@ -34,22 +55,17 @@ export interface Course {
   subject: string;
   description: string;
   priceCents: number;
-  coverImageKey?: string;
-  coverImageUrl?: string; // Preview URL (presigned GET in production)
+  coverImageKey?: string | null;
+  coverImageUrl?: string | null;
   coverTheme?: "teal" | "amber" | "indigo" | "rose" | "emerald" | "slate";
   status: CourseStatus;
-  rejectionReason?: string;
-  reviewedAt?: string;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface TimeSlot {
-  id: string;
-  courseId: string;
-  startTime: string; // ISO string
-  endTime: string; // ISO string
-  createdAt: string;
+  teacher?: PublicTeacher;
+  openSlotCount?: number;
+  slots?: TimeSlot[];
 }
 
 export interface Booking {
@@ -57,11 +73,36 @@ export interface Booking {
   slotId: string;
   parentId: string;
   status: BookingStatus;
-  notes?: string;
-  cancellationReason?: string;
-  cancelledAt?: string;
-  cancelledById?: string;
+  notes?: string | null;
+  cancellationReason?: string | null;
+  cancelledAt?: string | null;
+  cancelledById?: string | null;
   createdAt: string;
+  parent?: { id: string; fullName: string; email: string };
+  slot?: {
+    id: string;
+    courseId: string;
+    startTime: string;
+    endTime: string;
+    course?: {
+      id: string;
+      title: string;
+      subject: string;
+      priceCents: number;
+      teacher?: { id: string; fullName: string; email: string };
+    };
+  };
+}
+
+export interface AdminStats {
+  pendingTeachers: number;
+  pendingCourses: number;
+  totalUsers: number;
+  blockedUsers: number;
+  totalCourses: number;
+  approvedCourses: number;
+  activeBookings: number;
+  totalBookings: number;
 }
 
 export const COURSE_SUBJECTS = [

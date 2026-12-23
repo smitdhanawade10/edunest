@@ -1,32 +1,62 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { CourseForm, type CourseFormValues } from "@/components/courses/course-form";
-import { EmptyState } from "@/components/ui/card";
+import { DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { apiRequest } from "@/lib/api-client";
+import type { Course } from "@/lib/types";
 
 export default function EditCoursePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { currentUser, getCourseById, updateCourse, notify } = usePortal();
+  const { currentUser, notify } = usePortal();
 
-  const course = getCourseById(params.id);
+  const [course, setCourse] = useState<Course | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== "TEACHER") return;
+    let active = true;
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await apiRequest<{ course: Course }>(`/api/courses/${params.id}`);
+        if (active) setCourse(data.course);
+      } catch {
+        if (active) setCourse(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [currentUser, params.id]);
+
   const ownsCourse = course && currentUser && course.teacherId === currentUser.id;
 
-  function handleSubmit(values: CourseFormValues) {
+  async function handleSubmit(values: CourseFormValues) {
     if (!course) return;
-    const res = updateCourse(course.id, values);
-    if (!res.ok) {
-      notify(res.error ?? "Unable to update course.", "error");
-      return;
+    setSubmitting(true);
+    try {
+      await apiRequest(`/api/courses/${course.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(values),
+      });
+      notify("Course updated and sent back for admin approval.", "success");
+      router.push("/teacher/courses");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Unable to update course.", "error");
+    } finally {
+      setSubmitting(false);
     }
-    notify("Course updated and sent back for admin approval.", "success");
-    router.push("/teacher/courses");
   }
 
   return (
@@ -40,7 +70,9 @@ export default function EditCoursePage() {
           Back to my courses
         </Link>
 
-        {!ownsCourse ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : !ownsCourse ? (
           <EmptyState
             icon={<BookOpen className="h-6 w-6" />}
             title="Course not found"
@@ -65,6 +97,7 @@ export default function EditCoursePage() {
             <CourseForm
               initialCourse={course}
               isEdit
+              submitting={submitting}
               submitLabel="Save & Send for Re-approval"
               onSubmit={handleSubmit}
               onCancel={() => router.push("/teacher/courses")}

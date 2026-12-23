@@ -20,8 +20,8 @@ export function Navbar() {
     { href: "/courses", label: "Browse Courses" },
   ];
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     setMobileOpen(false);
     router.push("/");
   }

@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CalendarClock, Clock, Plus, Trash2 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge, StatusBadge } from "@/components/ui/badge";
+import { apiRequest } from "@/lib/api-client";
+import type { Course, TimeSlot } from "@/lib/types";
 import { formatSlotRange } from "@/lib/utils";
 import { slotSchema } from "@/lib/validators";
 
@@ -21,34 +23,44 @@ function defaultTomorrowDate(): string {
 
 export default function ManageSlotsPage() {
   const params = useParams<{ id: string }>();
-  const {
-    currentUser,
-    getCourseById,
-    slots,
-    getActiveBookingForSlot,
-    getUserById,
-    addSlot,
-    deleteSlot,
-    notify,
-  } = usePortal();
+  const { currentUser, notify } = usePortal();
 
-  const course = getCourseById(params.id);
-  const ownsCourse = course && currentUser && course.teacherId === currentUser.id;
+  const [course, setCourse] = useState<Course | null>(null);
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
 
   const [date, setDate] = useState(defaultTomorrowDate);
   const [startTime, setStartTime] = useState("17:00");
   const [endTime, setEndTime] = useState("18:00");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const courseSlots = course
-    ? slots
-        .filter((s) => s.courseId === course.id)
-        .sort(
-          (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-        )
-    : [];
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [courseRes, slotsRes] = await Promise.all([
+        apiRequest<{ course: Course }>(`/api/courses/${params.id}`),
+        apiRequest<{ slots: TimeSlot[] }>(`/api/courses/${params.id}/slots`),
+      ]);
+      setCourse(courseRes.course);
+      setSlots(slotsRes.slots);
+    } catch {
+      setCourse(null);
+      setSlots([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [params.id]);
 
-  function handleAdd(e: React.FormEvent) {
+  useEffect(() => {
+    if (currentUser?.role === "TEACHER") {
+      loadData();
+    }
+  }, [currentUser, loadData]);
+
+  const ownsCourse = course && currentUser && course.teacherId === currentUser.id;
+
+  async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!course) return;
     const parsed = slotSchema.safeParse({ date, startTime, endTime });
@@ -62,22 +74,31 @@ export default function ManageSlotsPage() {
       return;
     }
     setErrors({});
-    const startIso = new Date(`${date}T${startTime}`).toISOString();
-    const endIso = new Date(`${date}T${endTime}`).toISOString();
-    const res = addSlot(course.id, startIso, endIso);
-    if (!res.ok) {
-      notify(res.error ?? "Unable to add slot.", "error");
-      return;
+    setAdding(true);
+    try {
+      await apiRequest(`/api/courses/${course.id}/slots`, {
+        method: "POST",
+        body: JSON.stringify({
+          startTime: new Date(`${date}T${startTime}`).toISOString(),
+          endTime: new Date(`${date}T${endTime}`).toISOString(),
+        }),
+      });
+      notify("Time slot added!", "success");
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Unable to add slot.", "error");
+    } finally {
+      setAdding(false);
     }
-    notify("Time slot added!", "success");
   }
 
-  function handleDelete(slotId: string) {
-    const res = deleteSlot(slotId);
-    if (!res.ok) {
-      notify(res.error ?? "Unable to remove slot.", "error");
-    } else {
+  async function handleDelete(slotId: string) {
+    try {
+      await apiRequest(`/api/slots/${slotId}`, { method: "DELETE" });
       notify("Slot removed.", "info");
+      await loadData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Unable to remove slot.", "error");
     }
   }
 
@@ -92,7 +113,9 @@ export default function ManageSlotsPage() {
           Back to my courses
         </Link>
 
-        {!ownsCourse ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : !ownsCourse ? (
           <EmptyState
             icon={<CalendarClock className="h-6 w-6" />}
             title="Course not found"
@@ -148,7 +171,7 @@ export default function ManageSlotsPage() {
                   onChange={(e) => setEndTime(e.target.value)}
                   error={errors.endTime}
                 />
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" loading={adding}>
                   <Plus className="h-4 w-4" />
                   Add Slot
                 </Button>
@@ -157,9 +180,9 @@ export default function ManageSlotsPage() {
 
             <section className="space-y-3">
               <h2 className="font-display text-lg font-bold text-foreground">
-                Scheduled Slots ({courseSlots.length})
+                Scheduled Slots ({slots.length})
               </h2>
-              {courseSlots.length === 0 ? (
+              {slots.length === 0 ? (
                 <EmptyState
                   icon={<Clock className="h-6 w-6" />}
                   title="No slots added yet"
@@ -167,53 +190,47 @@ export default function ManageSlotsPage() {
                 />
               ) : (
                 <div className="space-y-2.5">
-                  {courseSlots.map((slot) => {
-                    const activeBooking = getActiveBookingForSlot(slot.id);
-                    const bookedParent = activeBooking
-                      ? getUserById(activeBooking.parentId)
-                      : undefined;
-                    return (
-                      <Card
-                        key={slot.id}
-                        className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Clock className="h-4 w-4 text-brand" />
-                            <span className="text-sm font-semibold text-foreground">
-                              {formatSlotRange(slot.startTime, slot.endTime)}
-                            </span>
-                            {activeBooking ? (
-                              <Badge tone="brand">Booked</Badge>
-                            ) : (
-                              <Badge tone="success">Open</Badge>
-                            )}
-                          </div>
-                          {bookedParent && (
-                            <p className="text-xs text-muted">
-                              Reserved by <strong>{bookedParent.fullName}</strong> ({bookedParent.email})
-                            </p>
+                  {slots.map((slot) => (
+                    <Card
+                      key={slot.id}
+                      className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Clock className="h-4 w-4 text-brand" />
+                          <span className="text-sm font-semibold text-foreground">
+                            {formatSlotRange(slot.startTime, slot.endTime)}
+                          </span>
+                          {slot.isBooked ? (
+                            <Badge tone="brand">Booked</Badge>
+                          ) : (
+                            <Badge tone="success">Open</Badge>
                           )}
                         </div>
+                        {slot.bookedBy && (
+                          <p className="text-xs text-muted">
+                            Reserved by <strong>{slot.bookedBy.fullName}</strong> ({slot.bookedBy.email})
+                          </p>
+                        )}
+                      </div>
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={!!activeBooking}
-                          onClick={() => handleDelete(slot.id)}
-                          className="text-rose-600 hover:bg-rose-50 disabled:text-zinc-400"
-                          title={
-                            activeBooking
-                              ? "Cannot delete a slot with an active booking"
-                              : "Remove slot"
-                          }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Remove
-                        </Button>
-                      </Card>
-                    );
-                  })}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!!slot.isBooked}
+                        onClick={() => handleDelete(slot.id)}
+                        className="text-rose-600 hover:bg-rose-50 disabled:text-zinc-400"
+                        title={
+                          slot.isBooked
+                            ? "Cannot delete a slot with an active booking"
+                            : "Remove slot"
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Remove
+                      </Button>
+                    </Card>
+                  ))}
                 </div>
               )}
             </section>

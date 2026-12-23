@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Search, SlidersHorizontal, BookOpen } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Search, SlidersHorizontal, BookOpen, RefreshCw } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CourseCard } from "@/components/courses/course-card";
@@ -9,38 +9,42 @@ import { EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
-import { usePortal } from "@/components/providers/portal-provider";
-import { COURSE_SUBJECTS } from "@/lib/types";
+import { apiRequest } from "@/lib/api-client";
+import { COURSE_SUBJECTS, type Course } from "@/lib/types";
 
 export default function CoursesPage() {
-  const { ready, getApprovedCourses, getUserById, slots, getActiveBookingForSlot } =
-    usePortal();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("ALL");
   const [sortBy, setSortBy] = useState("newest");
 
-  const approvedCourses = getApprovedCourses();
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = approvedCourses.filter((course) => {
-      if (subject !== "ALL" && course.subject !== subject) return false;
-      if (!q) return true;
-      const teacher = getUserById(course.teacherId);
-      return (
-        course.title.toLowerCase().includes(q) ||
-        course.subject.toLowerCase().includes(q) ||
-        course.description.toLowerCase().includes(q) ||
-        teacher?.fullName.toLowerCase().includes(q)
+  const fetchCourses = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      if (subject !== "ALL") params.set("subject", subject);
+      if (sortBy) params.set("sort", sortBy);
+      const data = await apiRequest<{ courses: Course[] }>(
+        `/api/courses?${params.toString()}`
       );
-    });
+      setCourses(data.courses);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load courses.");
+    } finally {
+      setLoading(false);
+    }
+  }, [query, subject, sortBy]);
 
-    return [...list].sort((a, b) => {
-      if (sortBy === "price-asc") return a.priceCents - b.priceCents;
-      if (sortBy === "price-desc") return b.priceCents - a.priceCents;
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [approvedCourses, getUserById, query, subject, sortBy]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchCourses();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [fetchCourses]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -113,8 +117,8 @@ export default function CoursesPage() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5">
               <SlidersHorizontal className="h-3.5 w-3.5 text-brand" />
-              Showing <strong className="text-foreground">{filtered.length}</strong>{" "}
-              {filtered.length === 1 ? "course" : "courses"}
+              Showing <strong className="text-foreground">{courses.length}</strong>{" "}
+              {courses.length === 1 ? "course" : "courses"}
             </span>
             {(query || subject !== "ALL") && (
               <button
@@ -132,13 +136,24 @@ export default function CoursesPage() {
         </div>
 
         {/* Results */}
-        {!ready ? (
+        {loading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="skeleton h-80 rounded-2xl" />
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : error ? (
+          <EmptyState
+            icon={<RefreshCw className="h-6 w-6" />}
+            title="Could not load courses"
+            description={error}
+            action={
+              <Button variant="outline" onClick={fetchCourses}>
+                Try again
+              </Button>
+            }
+          />
+        ) : courses.length === 0 ? (
           <EmptyState
             icon={<BookOpen className="h-6 w-6" />}
             title="No matching courses found"
@@ -157,28 +172,20 @@ export default function CoursesPage() {
           />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((course, idx) => {
-              const openCount = slots.filter(
-                (s) =>
-                  s.courseId === course.id &&
-                  new Date(s.startTime).getTime() > Date.now() &&
-                  !getActiveBookingForSlot(s.id)
-              ).length;
-              return (
-                <ScrollReveal
-                  key={course.id}
-                  animation="animate__fadeInUp"
-                  delayMs={(idx % 3) * 90}
-                  className="h-full"
-                >
-                  <CourseCard
-                    course={course}
-                    teacher={getUserById(course.teacherId)}
-                    openSlotCount={openCount}
-                  />
-                </ScrollReveal>
-              );
-            })}
+            {courses.map((course, idx) => (
+              <ScrollReveal
+                key={course.id}
+                animation="animate__fadeInUp"
+                delayMs={(idx % 3) * 90}
+                className="h-full"
+              >
+                <CourseCard
+                  course={course}
+                  teacher={course.teacher}
+                  openSlotCount={course.openSlotCount ?? 0}
+                />
+              </ScrollReveal>
+            ))}
           </div>
         )}
       </main>

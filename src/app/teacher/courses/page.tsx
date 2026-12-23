@@ -1,32 +1,50 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpen, CalendarClock, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { CourseCover } from "@/components/courses/course-cover";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge, StatusBadge } from "@/components/ui/badge";
+import { apiRequest } from "@/lib/api-client";
+import type { Course } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
 export default function TeacherCoursesPage() {
-  const { currentUser, courses, slots, getActiveBookingForSlot, deleteCourse, notify } =
-    usePortal();
-
-  const myCourses = currentUser
-    ? courses.filter((c) => c.teacherId === currentUser.id)
-    : [];
+  const { currentUser, notify } = usePortal();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
   const isApproved = currentUser?.teacherProfile?.approvalStatus === "APPROVED";
 
-  function handleDelete(courseId: string, title: string) {
+  const loadCourses = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiRequest<{ courses: Course[] }>("/api/courses?mine=true");
+      setCourses(data.courses);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not load courses.", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    if (currentUser?.role === "TEACHER") {
+      loadCourses();
+    }
+  }, [currentUser, loadCourses]);
+
+  async function handleDelete(courseId: string, title: string) {
     if (!window.confirm(`Delete "${title}"? This action cannot be undone.`)) return;
-    const res = deleteCourse(courseId);
-    if (!res.ok) {
-      notify(res.error ?? "Cannot delete course.", "error");
-    } else {
+    try {
+      await apiRequest(`/api/courses/${courseId}`, { method: "DELETE" });
       notify("Course deleted.", "info");
+      await loadCourses();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Cannot delete course.", "error");
     }
   }
 
@@ -55,7 +73,9 @@ export default function TeacherCoursesPage() {
           )}
         </div>
 
-        {myCourses.length === 0 ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : courses.length === 0 ? (
           <EmptyState
             icon={<BookOpen className="h-6 w-6" />}
             title="No courses created yet"
@@ -74,9 +94,9 @@ export default function TeacherCoursesPage() {
           />
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
-            {myCourses.map((course) => {
-              const courseSlots = slots.filter((s) => s.courseId === course.id);
-              const bookedCount = courseSlots.filter((s) => !!getActiveBookingForSlot(s.id)).length;
+            {courses.map((course) => {
+              const slotCount = course.slots?.length ?? 0;
+              const bookedCount = course.slots?.filter((s) => s.isBooked).length ?? 0;
               return (
                 <Card key={course.id} className="flex flex-col overflow-hidden">
                   <CourseCover course={course} className="h-40 w-full" />
@@ -101,7 +121,7 @@ export default function TeacherCoursesPage() {
                         {formatPrice(course.priceCents)}
                       </span>
                       <span>
-                        {courseSlots.length} slots · {bookedCount} booked
+                        {slotCount} upcoming slots · {bookedCount} booked
                       </span>
                     </div>
 

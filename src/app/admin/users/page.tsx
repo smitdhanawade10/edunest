@@ -1,41 +1,70 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Ban, Search, ShieldCheck, Users } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge, StatusBadge } from "@/components/ui/badge";
+import { apiRequest } from "@/lib/api-client";
+import type { User } from "@/lib/types";
 import { formatDate, getInitials } from "@/lib/utils";
 
 export default function AdminUsersPage() {
-  const { users, currentUser, toggleBlockUser, notify } = usePortal();
+  const { currentUser, notify } = usePortal();
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<"ALL" | "PARENT" | "TEACHER" | "ADMIN">("ALL");
   const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return users.filter((u) => {
-      if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
-      if (!q) return true;
-      return (
-        u.fullName.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q)
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (roleFilter !== "ALL") params.set("role", roleFilter);
+      if (query.trim()) params.set("q", query.trim());
+      const data = await apiRequest<{ users: User[] }>(
+        `/api/admin/users?${params.toString()}`
       );
-    });
-  }, [users, roleFilter, query]);
-
-  function handleToggleBlock(userId: string, name: string, isCurrentlyBlocked: boolean) {
-    const res = toggleBlockUser(userId);
-    if (!res.ok) {
-      notify(res.error ?? "Action failed.", "error");
-      return;
+      setUsers(data.users);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not load users.", "error");
+    } finally {
+      setLoading(false);
     }
-    notify(
-      isCurrentlyBlocked ? `${name} has been unblocked.` : `${name} has been blocked.`,
-      isCurrentlyBlocked ? "success" : "info"
-    );
+  }, [roleFilter, query, notify]);
+
+  useEffect(() => {
+    if (currentUser?.role !== "ADMIN") return;
+    const timer = setTimeout(() => {
+      loadUsers();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [currentUser, loadUsers]);
+
+  async function handleToggleBlock(
+    userId: string,
+    name: string,
+    isCurrentlyBlocked: boolean
+  ) {
+    setBusyId(userId);
+    try {
+      await apiRequest(`/api/admin/users/${userId}/block`, {
+        method: "PATCH",
+        body: JSON.stringify({ isBlocked: !isCurrentlyBlocked }),
+      });
+      notify(
+        isCurrentlyBlocked ? `${name} has been unblocked.` : `${name} has been blocked.`,
+        isCurrentlyBlocked ? "success" : "info"
+      );
+      await loadUsers();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Action failed.", "error");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   return (
@@ -83,7 +112,9 @@ export default function AdminUsersPage() {
           </div>
         </Card>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : users.length === 0 ? (
           <EmptyState
             icon={<Users className="h-6 w-6" />}
             title="No users match your search"
@@ -103,7 +134,7 @@ export default function AdminUsersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {filtered.map((user) => {
+                  {users.map((user) => {
                     const isSelf = currentUser?.id === user.id;
                     return (
                       <tr key={user.id} className="hover:bg-surface-muted/40">
@@ -145,6 +176,7 @@ export default function AdminUsersPage() {
                             <Button
                               variant={user.isBlocked ? "secondary" : "outline"}
                               size="sm"
+                              loading={busyId === user.id}
                               className={
                                 user.isBlocked
                                   ? ""

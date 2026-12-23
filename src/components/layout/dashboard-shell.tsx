@@ -123,8 +123,8 @@ export function DashboardShell({
 
   const navItems = ROLE_NAV[allowedRole];
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     router.push("/");
   }
 

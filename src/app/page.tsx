@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -16,22 +16,35 @@ import { Footer } from "@/components/layout/footer";
 import { CourseCard } from "@/components/courses/course-card";
 import { Button } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
-import { usePortal } from "@/components/providers/portal-provider";
+import { apiRequest } from "@/lib/api-client";
+import type { Course } from "@/lib/types";
 
 export default function HomePage() {
-  const { getApprovedCourses, getUserById, slots, getActiveBookingForSlot } = usePortal();
-  const approvedCourses = getApprovedCourses();
-  const featured = approvedCourses.slice(0, 3);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const openSlotTotal = approvedCourses.reduce((sum, course) => {
-    const count = slots.filter(
-      (s) =>
-        s.courseId === course.id &&
-        new Date(s.startTime).getTime() > Date.now() &&
-        !getActiveBookingForSlot(s.id)
-    ).length;
-    return sum + count;
-  }, 0);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = await apiRequest<{ courses: Course[] }>("/api/courses");
+        if (active) setCourses(data.courses);
+      } catch {
+        if (active) setCourses([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const featured = courses.slice(0, 3);
+  const openSlotTotal = courses.reduce(
+    (sum, course) => sum + (course.openSlotCount ?? 0),
+    0
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -106,13 +119,13 @@ export default function HomePage() {
                 <div className="mt-5 grid grid-cols-2 gap-3.5">
                   <div className="rounded-2xl border border-border bg-background p-4">
                     <p className="font-display text-3xl font-extrabold text-brand">
-                      {approvedCourses.length}
+                      {loading ? "—" : courses.length}
                     </p>
                     <p className="mt-1 text-xs font-medium text-muted">Approved courses</p>
                   </div>
                   <div className="rounded-2xl border border-border bg-background p-4">
                     <p className="font-display text-3xl font-extrabold text-amber-600">
-                      {openSlotTotal}
+                      {loading ? "—" : openSlotTotal}
                     </p>
                     <p className="mt-1 text-xs font-medium text-muted">Open class slots</p>
                   </div>
@@ -175,7 +188,7 @@ export default function HomePage() {
                   Zero Double Bookings
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Each class slot accepts strictly one active booking—even if two parents click confirm at the exact same moment. Cancelled slots open right back up.
+                  Each class slot accepts strictly one active booking—enforced by PostgreSQL even if two parents click confirm simultaneously.
                 </p>
               </div>
             </ScrollReveal>
@@ -189,7 +202,7 @@ export default function HomePage() {
                   Built for Every Role
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">
-                  Focused dashboards for Parents, Teachers, and Admins—with strict server-verified roles and instant account blocking when needed.
+                  Secured by AWS Cognito with immutable roles, httpOnly cookies, and instant server-side enforcement against blocked users.
                 </p>
               </div>
             </ScrollReveal>
@@ -218,32 +231,30 @@ export default function HomePage() {
               </div>
             </ScrollReveal>
 
-            {featured.length === 0 ? (
+            {loading ? (
+              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="skeleton h-80 rounded-2xl" />
+                ))}
+              </div>
+            ) : featured.length === 0 ? (
               <p className="mt-8 text-sm text-muted">No approved courses available yet.</p>
             ) : (
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {featured.map((course, idx) => {
-                  const openCount = slots.filter(
-                    (s) =>
-                      s.courseId === course.id &&
-                      new Date(s.startTime).getTime() > Date.now() &&
-                      !getActiveBookingForSlot(s.id)
-                  ).length;
-                  return (
-                    <ScrollReveal
-                      key={course.id}
-                      animation="animate__fadeInUp"
-                      delayMs={idx * 100}
-                      className="h-full"
-                    >
-                      <CourseCard
-                        course={course}
-                        teacher={getUserById(course.teacherId)}
-                        openSlotCount={openCount}
-                      />
-                    </ScrollReveal>
-                  );
-                })}
+                {featured.map((course, idx) => (
+                  <ScrollReveal
+                    key={course.id}
+                    animation="animate__fadeInUp"
+                    delayMs={idx * 100}
+                    className="h-full"
+                  >
+                    <CourseCard
+                      course={course}
+                      teacher={course.teacher}
+                      openSlotCount={course.openSlotCount ?? 0}
+                    />
+                  </ScrollReveal>
+                ))}
               </div>
             )}
           </div>
@@ -253,31 +264,31 @@ export default function HomePage() {
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <ScrollReveal animation="animate__zoomIn">
             <div className="overflow-hidden rounded-3xl bg-brand px-6 py-12 text-center text-white shadow-lg sm:px-12 sm:py-16">
-            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
-              Ready to book your first session?
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-white/85 sm:text-base">
-              Create a free Parent or Teacher account in under a minute and explore live class slots tailored to your goals.
-            </p>
-            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href="/signup?role=PARENT">
-                <Button
-                  size="lg"
-                  className="w-full bg-white text-brand hover:bg-zinc-100 sm:w-auto"
-                >
-                  Sign up as Parent
-                </Button>
-              </Link>
-              <Link href="/signup?role=TEACHER">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full border-white/30 bg-transparent text-white hover:bg-white/10 sm:w-auto"
-                >
-                  Apply as Teacher
-                </Button>
-              </Link>
-            </div>
+              <h2 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
+                Ready to book your first session?
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm text-white/85 sm:text-base">
+                Create a free Parent or Teacher account in under a minute and explore live class slots tailored to your goals.
+              </p>
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                <Link href="/signup?role=PARENT">
+                  <Button
+                    size="lg"
+                    className="w-full bg-white text-brand hover:bg-zinc-100 sm:w-auto"
+                  >
+                    Sign up as Parent
+                  </Button>
+                </Link>
+                <Link href="/signup?role=TEACHER">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="w-full border-white/30 bg-transparent text-white hover:bg-white/10 sm:w-auto"
+                  >
+                    Apply as Teacher
+                  </Button>
+                </Link>
+              </div>
             </div>
           </ScrollReveal>
         </section>

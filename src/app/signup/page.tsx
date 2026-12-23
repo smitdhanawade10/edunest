@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { usePortal } from "@/components/providers/portal-provider";
+import { apiRequest } from "@/lib/api-client";
 import { signupSchema } from "@/lib/validators";
 
 function SignupForm() {
@@ -17,7 +18,7 @@ function SignupForm() {
   const searchParams = useSearchParams();
   const initialRole = searchParams.get("role") === "TEACHER" ? "TEACHER" : "PARENT";
 
-  const { signup, notify } = usePortal();
+  const { notify } = usePortal();
   const [role, setRole] = useState<"PARENT" | "TEACHER">(initialRole);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,8 +27,9 @@ function SignupForm() {
   const [experienceYears, setExperienceYears] = useState("2");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
 
@@ -51,14 +53,22 @@ function SignupForm() {
     }
 
     setErrors({});
-    const res = signup(parsed.data);
-    if (!res.ok) {
-      setFormError(res.error ?? "Unable to create account.");
-      return;
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/auth/signup", {
+        method: "POST",
+        body: JSON.stringify(parsed.data),
+      });
+      notify(
+        "Account created! Check your email for the 6-digit verification code.",
+        "success"
+      );
+      router.push(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Unable to create account.");
+    } finally {
+      setSubmitting(false);
     }
-
-    notify("Account created! Enter the 6-digit verification code to verify your email.", "success");
-    router.push(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
   }
 
   return (
@@ -173,7 +183,7 @@ function SignupForm() {
           </div>
         )}
 
-        <Button type="submit" className="w-full" size="lg">
+        <Button type="submit" className="w-full" size="lg" loading={submitting}>
           Create {role === "TEACHER" ? "Teacher" : "Parent"} Account
         </Button>
       </form>

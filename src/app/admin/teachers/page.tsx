@@ -1,52 +1,90 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, UserCheck, XCircle } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/input";
+import { apiRequest } from "@/lib/api-client";
+import type { User } from "@/lib/types";
 import { formatDate, getInitials } from "@/lib/utils";
 import { reasonSchema } from "@/lib/validators";
 
 export default function AdminTeachersPage() {
-  const { users, reviewTeacher, notify } = usePortal();
+  const { currentUser, notify } = usePortal();
+  const [teachers, setTeachers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("ALL");
   const [rejectTarget, setRejectTarget] = useState<{ id: string; name: string } | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const teachers = users
-    .filter((u) => u.role === "TEACHER")
-    .filter((u) =>
-      filter === "ALL" ? true : u.teacherProfile?.approvalStatus === filter
-    );
+  const loadTeachers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiRequest<{ users: User[] }>("/api/admin/users?role=TEACHER");
+      setTeachers(data.users);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not load teachers.", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [notify]);
 
-  function handleApprove(id: string, name: string) {
-    const res = reviewTeacher(id, "APPROVED");
-    if (!res.ok) notify(res.error ?? "Failed.", "error");
-    else notify(`${name} approved! They can now publish courses.`, "success");
+  useEffect(() => {
+    if (currentUser?.role === "ADMIN") {
+      loadTeachers();
+    }
+  }, [currentUser, loadTeachers]);
+
+  const visibleTeachers = teachers.filter((u) =>
+    filter === "ALL" ? true : u.teacherProfile?.approvalStatus === filter
+  );
+
+  async function handleApprove(id: string, name: string) {
+    setBusyId(id);
+    try {
+      await apiRequest(`/api/admin/teachers/${id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ decision: "APPROVED" }),
+      });
+      notify(`${name} approved! They can now publish courses.`, "success");
+      await loadTeachers();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Approval failed.", "error");
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  function handleRejectSubmit() {
+  async function handleRejectSubmit() {
     if (!rejectTarget) return;
     const parsed = reasonSchema.safeParse({ reason });
     if (!parsed.success) {
       setReasonError(parsed.error.issues[0]?.message ?? "Enter a reason.");
       return;
     }
-    const res = reviewTeacher(rejectTarget.id, "REJECTED", parsed.data.reason);
-    if (!res.ok) {
-      notify(res.error ?? "Failed.", "error");
-    } else {
+    setBusyId(rejectTarget.id);
+    try {
+      await apiRequest(`/api/admin/teachers/${rejectTarget.id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ decision: "REJECTED", reason: parsed.data.reason }),
+      });
       notify(`${rejectTarget.name} rejected with reason.`, "info");
+      setRejectTarget(null);
+      setReason("");
+      setReasonError(null);
+      await loadTeachers();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Rejection failed.", "error");
+    } finally {
+      setBusyId(null);
     }
-    setRejectTarget(null);
-    setReason("");
-    setReasonError(null);
   }
 
   return (
@@ -82,7 +120,9 @@ export default function AdminTeachersPage() {
           </div>
         </div>
 
-        {teachers.length === 0 ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : visibleTeachers.length === 0 ? (
           <EmptyState
             icon={<UserCheck className="h-6 w-6" />}
             title="No teachers in this view"
@@ -90,7 +130,7 @@ export default function AdminTeachersPage() {
           />
         ) : (
           <div className="space-y-3">
-            {teachers.map((teacher) => {
+            {visibleTeachers.map((teacher) => {
               const profile = teacher.teacherProfile;
               return (
                 <Card key={teacher.id} className="p-5">
@@ -112,7 +152,8 @@ export default function AdminTeachersPage() {
                         </p>
                         {profile && (
                           <p className="text-xs font-medium text-foreground">
-                            Subjects: {profile.subjects} · {profile.experienceYears} yrs experience
+                            Subjects: {profile.subjects || "General"} ·{" "}
+                            {profile.experienceYears ?? 0} yrs experience
                           </p>
                         )}
                         {teacher.bio && (
@@ -130,6 +171,7 @@ export default function AdminTeachersPage() {
                       {profile?.approvalStatus !== "APPROVED" && (
                         <Button
                           size="sm"
+                          loading={busyId === teacher.id}
                           onClick={() => handleApprove(teacher.id, teacher.fullName)}
                         >
                           <CheckCircle2 className="h-4 w-4" />
@@ -181,7 +223,11 @@ export default function AdminTeachersPage() {
               <Button variant="outline" onClick={() => setRejectTarget(null)}>
                 Cancel
               </Button>
-              <Button variant="danger" onClick={handleRejectSubmit}>
+              <Button
+                variant="danger"
+                loading={!!rejectTarget && busyId === rejectTarget.id}
+                onClick={handleRejectSubmit}
+              >
                 Confirm Reject
               </Button>
             </div>

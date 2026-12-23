@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
@@ -9,20 +9,28 @@ import { usePortal } from "@/components/providers/portal-provider";
 import { CourseForm, type CourseFormValues } from "@/components/courses/course-form";
 import { EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { apiRequest } from "@/lib/api-client";
 
 export default function NewCoursePage() {
   const router = useRouter();
-  const { currentUser, createCourse, notify } = usePortal();
+  const { currentUser, notify } = usePortal();
+  const [submitting, setSubmitting] = useState(false);
   const isApproved = currentUser?.teacherProfile?.approvalStatus === "APPROVED";
 
-  function handleSubmit(values: CourseFormValues) {
-    const res = createCourse(values);
-    if (!res.ok) {
-      notify(res.error ?? "Unable to create course.", "error");
-      return;
+  async function handleSubmit(values: CourseFormValues) {
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/courses", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      notify("Course submitted for admin review!", "success");
+      router.push("/teacher/courses");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Unable to create course.", "error");
+    } finally {
+      setSubmitting(false);
     }
-    notify("Course submitted for admin review!", "success");
-    router.push("/teacher/courses");
   }
 
   return (
@@ -62,6 +70,7 @@ export default function NewCoursePage() {
         ) : (
           <CourseForm
             submitLabel="Submit for Approval"
+            submitting={submitting}
             onSubmit={handleSubmit}
             onCancel={() => router.push("/teacher/courses")}
           />

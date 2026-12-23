@@ -10,19 +10,22 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { usePortal } from "@/components/providers/portal-provider";
+import { apiRequest } from "@/lib/api-client";
 import { verifyEmailSchema } from "@/lib/validators";
 
 function VerifyEmailForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { verifyEmail, notify } = usePortal();
+  const { notify } = usePortal();
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
     const parsed = verifyEmailSchema.safeParse({ email, code });
@@ -36,13 +39,39 @@ function VerifyEmailForm() {
       return;
     }
     setErrors({});
-    const res = verifyEmail(parsed.data.email, parsed.data.code);
-    if (!res.ok) {
-      setFormError(res.error ?? "Verification failed.");
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/auth/verify", {
+        method: "POST",
+        body: JSON.stringify(parsed.data),
+      });
+      notify("Email verified! You can now log in.", "success");
+      router.push("/login");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Verification failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    if (!email.trim()) {
+      setErrors({ email: "Enter your email address first." });
       return;
     }
-    notify("Email verified! You can now log in.", "success");
-    router.push("/login");
+    setResending(true);
+    setFormError(null);
+    try {
+      await apiRequest("/api/auth/resend", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      notify("A fresh verification code has been sent to your email.", "info");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not resend code.");
+    } finally {
+      setResending(false);
+    }
   }
 
   return (
@@ -57,10 +86,6 @@ function VerifyEmailForm() {
         <p className="mt-1.5 text-sm text-muted">
           Enter the 6-digit verification code sent by AWS Cognito to activate your account.
         </p>
-      </div>
-
-      <div className="mb-4 rounded-xl border border-brand/20 bg-brand-soft/60 px-3.5 py-2.5 text-xs text-brand">
-        <strong>Preview mode:</strong> Any 6 digits (e.g., <code>123456</code>) will verify your email until Cognito is connected.
       </div>
 
       {formError && (
@@ -89,7 +114,7 @@ function VerifyEmailForm() {
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
           error={errors.code}
         />
-        <Button type="submit" className="w-full" size="lg">
+        <Button type="submit" className="w-full" size="lg" loading={submitting}>
           Verify Email
         </Button>
       </form>
@@ -97,10 +122,11 @@ function VerifyEmailForm() {
       <div className="mt-5 flex items-center justify-between text-xs text-muted">
         <button
           type="button"
-          onClick={() => notify("A fresh verification code has been requested.", "info")}
-          className="font-semibold text-brand hover:underline cursor-pointer"
+          onClick={handleResend}
+          disabled={resending}
+          className="font-semibold text-brand hover:underline cursor-pointer disabled:opacity-50"
         >
-          Resend code
+          {resending ? "Sending..." : "Resend code"}
         </button>
         <Link href="/login" className="hover:text-foreground">
           Back to log in

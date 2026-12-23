@@ -1,37 +1,64 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { CalendarCheck, Clock, XCircle } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/input";
+import { apiRequest } from "@/lib/api-client";
+import type { Booking } from "@/lib/types";
 import { formatDate, formatPrice, formatSlotRange } from "@/lib/utils";
 
 export default function AdminBookingsPage() {
-  const { bookings, getSlotById, getCourseById, getUserById, cancelBooking, notify } =
-    usePortal();
+  const { currentUser, notify } = usePortal();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "CANCELLED">("ALL");
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
-  const visibleBookings = bookings
-    .filter((b) => (filter === "ALL" ? true : b.status === filter))
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  function handleConfirmCancel() {
-    if (!cancelTargetId) return;
-    const res = cancelBooking(cancelTargetId, reason || "Cancelled by admin");
-    if (!res.ok) {
-      notify(res.error ?? "Could not cancel booking.", "error");
-    } else {
-      notify("Booking cancelled. The slot is now freed for re-booking.", "success");
+  const loadBookings = useCallback(async () => {
+    setLoading(true);
+    try {
+      const url =
+        filter === "ALL" ? "/api/admin/bookings" : `/api/admin/bookings?status=${filter}`;
+      const data = await apiRequest<{ bookings: Booking[] }>(url);
+      setBookings(data.bookings);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not load bookings.", "error");
+    } finally {
+      setLoading(false);
     }
-    setCancelTargetId(null);
-    setReason("");
+  }, [filter, notify]);
+
+  useEffect(() => {
+    if (currentUser?.role === "ADMIN") {
+      loadBookings();
+    }
+  }, [currentUser, loadBookings]);
+
+  async function handleConfirmCancel() {
+    if (!cancelTargetId) return;
+    setCancelling(true);
+    try {
+      await apiRequest(`/api/bookings/${cancelTargetId}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason.trim() || "Cancelled by admin" }),
+      });
+      notify("Booking cancelled. The slot is now freed for re-booking.", "success");
+      setCancelTargetId(null);
+      setReason("");
+      await loadBookings();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not cancel booking.", "error");
+    } finally {
+      setCancelling(false);
+    }
   }
 
   return (
@@ -67,7 +94,9 @@ export default function AdminBookingsPage() {
           </div>
         </div>
 
-        {visibleBookings.length === 0 ? (
+        {loading ? (
+          <DashboardSkeleton />
+        ) : bookings.length === 0 ? (
           <EmptyState
             icon={<CalendarCheck className="h-6 w-6" />}
             title="No bookings found"
@@ -75,11 +104,9 @@ export default function AdminBookingsPage() {
           />
         ) : (
           <div className="space-y-3">
-            {visibleBookings.map((booking) => {
-              const slot = getSlotById(booking.slotId);
-              const course = slot ? getCourseById(slot.courseId) : undefined;
-              const teacher = course ? getUserById(course.teacherId) : undefined;
-              const parent = getUserById(booking.parentId);
+            {bookings.map((booking) => {
+              const slot = booking.slot;
+              const course = slot?.course;
               return (
                 <Card key={booking.id} className="p-5">
                   <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
@@ -95,8 +122,14 @@ export default function AdminBookingsPage() {
                         {course?.title ?? "Course"}
                       </h2>
                       <p className="text-xs text-muted">
-                        Parent: <strong className="text-foreground">{parent?.fullName ?? "—"}</strong>{" "}
-                        · Tutor: <strong className="text-foreground">{teacher?.fullName ?? "—"}</strong>
+                        Parent:{" "}
+                        <strong className="text-foreground">
+                          {booking.parent?.fullName ?? "—"}
+                        </strong>{" "}
+                        · Tutor:{" "}
+                        <strong className="text-foreground">
+                          {course?.teacher?.fullName ?? "—"}
+                        </strong>
                         {course && <> · Fee: <strong>{formatPrice(course.priceCents)}</strong></>}
                       </p>
                       {slot && (
@@ -157,7 +190,7 @@ export default function AdminBookingsPage() {
               >
                 Keep Booking
               </Button>
-              <Button variant="danger" onClick={handleConfirmCancel}>
+              <Button variant="danger" loading={cancelling} onClick={handleConfirmCancel}>
                 Confirm Cancel
               </Button>
             </div>
