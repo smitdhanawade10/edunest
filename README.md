@@ -21,7 +21,7 @@ Browser (Mobile / Desktop)
 - **Database & ORM:** Prisma ORM (`@prisma/client` v6) + PostgreSQL 18 (AWS RDS, private)
 - **Authentication:** AWS Cognito (email sign-in, confidential web client with secret, immutable `custom:role`, `httpOnly` cookies: 60 min access/ID, 7 days refresh)
 - **File Storage:** AWS S3 (private bucket, browser upload/view via presigned URLs, JPG/PNG/WebP max 2 MB)
-- **Hosting:** AWS EC2 (Ubuntu 24.04, 30 GiB, `ap-south-1` Mumbai; `t3.small` on AWS Free Plan) with Elastic IP, IAM Role (Session Manager + S3-only), Docker Compose & Caddy
+- **Hosting:** AWS EC2 (`t3.medium`, Ubuntu 24.04, 30 GiB, `ap-south-1` Mumbai) with Elastic IP, IAM Role (Session Manager + S3-only), Docker Compose & Caddy
 
 ---
 
@@ -30,7 +30,7 @@ Browser (Mobile / Desktop)
 ### Models (`prisma/schema.prisma`)
 - **`User`**: `id`, `cognitoSub` (unique), `cognitoUsername` (unique), `email` (unique), `fullName`, `role` (`ADMIN | TEACHER | PARENT`), `isBlocked`, `emailVerified`, `phone`, `bio`
 - **`TeacherProfile`**: 1-to-1 with `User`; `subjects`, `experienceYears`, `approvalStatus` (`PENDING | APPROVED | REJECTED`), `rejectionReason`, `reviewedAt`
-- **`Course`**: `teacherId`, `title`, `subject`, `description`, `priceCents`, `coverImageKey`, `status` (`PENDING_REVIEW | APPROVED | REJECTED`), `rejectionReason`, `reviewedAt`
+- **`Course`**: `teacherId`, `title`, `subject`, `description`, `priceCents`, `coverImageKey`, `status` (`PENDING_REVIEW | APPROVED | REJECTED`), `rejectionReason`
 - **`TimeSlot`**: `courseId`, `startTime`, `endTime` (unique per `(courseId, startTime, endTime)`)
 - **`Booking`**: `slotId`, `parentId`, `status` (`ACTIVE | CANCELLED`), `notes`, `cancellationReason`, `cancelledAt`, `cancelledById`
 
@@ -49,16 +49,14 @@ Browser (Mobile / Desktop)
 
 ## Security & Access Control
 - **Immutable `custom:role`:** Configured as non-mutable in Cognito. Public `/api/auth/signup` accepts only `TEACHER` or `PARENT` (never `ADMIN`).
-- **One Admin Account:** Created via AWS CLI (`custom:role=admin`) and synced to PostgreSQL on first login after verifying the signed Cognito ID token.
+- **One Admin Account:** Created via AWS CLI in CloudShell (`custom:role=admin`) and synced to PostgreSQL on first login after verifying the signed Cognito ID token.
 - **Server-Side JWT Verification:** Every protected API route calls `requireAuth(allowedRoles?)` (`src/lib/auth.ts`), which verifies the Cognito RS256 signature via JWKS (`aws-jwt-verify`), loads the user from PostgreSQL, rejects **blocked** users (`403`), and enforces role & resource ownership.
-- **No AWS Access Keys in Code:** On EC2, the attached IAM Role (`EduNestEC2Role`) provides S3 credentials automatically.
-- **`httpOnly` Cookies:** Tokens are stored in `httpOnly` cookies (`COOKIE_SECURE="false"` for plain HTTP Elastic IP, `"true"` for HTTPS domains) with automatic silent refresh via `/api/auth/refresh`.
+- **No AWS Access Keys in Code:** On EC2, the attached IAM Role provides S3 credentials automatically.
+- **`httpOnly` Cookies:** Tokens are stored in `httpOnly` cookies (`COOKIE_SECURE="false"` for plain HTTP Elastic IP, `"true"` for HTTPS domains).
 
 ---
 
-## Pages & API Routes
-
-### Frontend Pages
+## Pages Implemented
 | Area | Routes |
 | --- | --- |
 | Public | `/`, `/courses` (search, subject chips, sort), `/courses/[id]` |
@@ -67,15 +65,6 @@ Browser (Mobile / Desktop)
 | Teacher | `/teacher/dashboard`, `/teacher/courses`, `/teacher/courses/new`, `/teacher/courses/[id]/edit`, `/teacher/courses/[id]/slots`, `/teacher/bookings`, `/teacher/profile` |
 | Admin | `/admin/dashboard`, `/admin/teachers`, `/admin/courses`, `/admin/users`, `/admin/bookings` |
 | System | `not-found.tsx` (404), `/access-denied` (403) |
-
-### API Routes (`src/app/api/`)
-- **Health:** `GET /api/health`
-- **Auth:** `POST /api/auth/signup`, `verify`, `resend`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password`, `GET /api/auth/me`
-- **Profile:** `GET/PATCH /api/profile`
-- **Uploads:** `POST /api/uploads/presign` (Teacher only; JPG/PNG/WebP ≤ 2 MB)
-- **Courses & Slots:** `GET/POST /api/courses`, `GET/PATCH/DELETE /api/courses/[id]`, `GET/POST /api/courses/[id]/slots`, `DELETE /api/slots/[id]`
-- **Bookings:** `GET/POST /api/bookings`, `POST /api/bookings/[id]/cancel`
-- **Admin:** `GET /api/admin/stats`, `POST /api/admin/teachers/[id]/review`, `POST /api/admin/courses/[id]/review`, `GET /api/admin/users`, `PATCH /api/admin/users/[id]/block`, `GET /api/admin/bookings`
 
 ---
 
@@ -99,12 +88,12 @@ BASE_URL="http://localhost:3000" SLOT_ID="<slot-id>" COOKIE_A="mtp_access_token=
 ---
 
 ## AWS Production Deployment (`ap-south-1` Mumbai)
-1. **Budget Alert:** Created a monthly cost budget alert in AWS Budgets.
+1. **Budget Alert:** Set a monthly cost budget alert in AWS Budgets.
 2. **S3:** Private bucket (`Block all public access` ON), CORS allowing `http://<ELASTIC_IP>` for `PUT`, `GET`, `HEAD`.
-3. **Cognito:** User pool with email sign-in, immutable `custom:role` (String), confidential app client with secret, `ALLOW_USER_PASSWORD_AUTH` + `ALLOW_REFRESH_TOKEN_AUTH`, 60 min access/ID, 7 days refresh. Created the one Admin user via AWS CLI (`admin-create-user` + `admin-set-user-password --permanent`).
-4. **IAM Role (`EduNestEC2Role`):** Attached `AmazonSSMManagedInstanceCore` + inline S3-only policy (`s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on the single bucket).
-5. **RDS (`edunest-db`):** PostgreSQL 18 (`db.t4g.micro`, 20 GiB, private, port `5432` open only to `edunest-ec2-sg`).
-6. **EC2 + Elastic IP:** Ubuntu 24.04, 30 GiB, no SSH key (Session Manager), port `80` open, Elastic IP attached.
+3. **Cognito:** User pool with email sign-in, immutable `custom:role` (String), confidential app client with secret, `ALLOW_USER_PASSWORD_AUTH` + `ALLOW_REFRESH_TOKEN_AUTH`, 60 min access/ID, 7 days refresh. Create the one Admin user via CloudShell (`admin-create-user` + `admin-set-user-password`).
+4. **IAM Role:** Attach `AmazonSSMManagedInstanceCore` + inline S3-only policy (`s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on the single bucket).
+5. **RDS:** PostgreSQL 18 (`db.t4g.micro`, 20 GiB, private, port `5432` open only to EC2 Security Group).
+6. **EC2 + Elastic IP:** `t3.medium`, Ubuntu 24.04, 30 GiB, no SSH key (Session Manager), port `80` open, Elastic IP attached.
 7. **Deploy via Session Manager:**
    ```bash
    git clone https://github.com/smitdhanawade10/edunest.git app
@@ -116,14 +105,10 @@ BASE_URL="http://localhost:3000" SLOT_ID="<slot-id>" COOKIE_A="mtp_access_token=
 
 ---
 
-## Notes & Anything Left Unfinished
-- **EC2 Instance Size:** Used `t3.small` (2 GiB RAM + 2 GB swap) instead of `t3.medium` due to AWS Free Plan instance-size limits; all Docker + Caddy + Next.js services run smoothly on it.
-- **HTTPS / Custom Domain:** Deployed over plain HTTP on an Elastic IP (`COOKIE_SECURE="false"`), as permitted when no custom domain is attached.
-- **Admin Creation:** Because AWS CloudShell was still undergoing new-account verification, the single Admin user was created via the official AWS CLI using a temporary IAM key that was immediately deleted afterward.
+## Test Accounts & Live URL
+- **Live URL:** `http://<ELASTIC_IP>` *(update after EC2 launch)*
+- **Admin:** *(created via CloudShell)*
+- **Teacher:** *(sign up & approve via Admin)*
+- **Parent:** *(sign up & verify email)*
 
----
-
-## Submission Info
-- **GitHub Repository:** `https://github.com/smitdhanawade10/edunest`
-- **Live URL on EC2:** `http://<YOUR_ELASTIC_IP>` *(fill in before submitting)*
-- **Test Logins:** *(provide 1 Admin, 1 Teacher, and 1 Parent email/password in your submission form or here if desired)*
+> **Note:** S3 browser uploads require AWS IAM credentials, which are provided automatically on EC2 via the instance IAM Role (not stored in local `.env` or Git).
