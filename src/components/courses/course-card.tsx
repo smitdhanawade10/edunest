@@ -17,7 +17,7 @@ export function CourseCard({
   return (
     <Link
       href={`/courses/${course.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_4px_20px_-10px_rgba(20,23,43,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:border-brand/40 hover:shadow-[0_18px_36px_-14px_rgba(67,56,202,0.22)]"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_4px_20px_-10px_rgba(15,92,82,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:border-brand/40 hover:shadow-[0_18px_36px_-14px_rgba(15,92,82,0.22)]"
     >
       <div className="overflow-hidden">
         <CourseCover
@@ -36,7 +36,7 @@ export function CourseCard({
 
         {resolvedTeacher && (
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-muted/70 px-3 py-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-500 text-xs font-bold text-white shadow-sm">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0f5c52] to-emerald-600 text-xs font-bold text-white shadow-sm">
               {getInitials(resolvedTeacher.fullName)}
             </div>
             <div className="min-w-0 flex-1">

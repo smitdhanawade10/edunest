@@ -10,7 +10,7 @@ export function Footer() {
             href="/"
             className="flex items-center gap-2.5 font-display text-xl font-extrabold text-foreground"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-700 to-violet-600 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f5c52] to-emerald-600 text-white">
               <GraduationCap className="h-5 w-5" />
             </span>
             <span>

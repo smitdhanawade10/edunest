@@ -62,7 +62,7 @@ function CoursesCatalogContent() {
         <div className="bg-dot-pattern pointer-events-none absolute inset-0 opacity-50" />
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="animate__animated animate__fadeInDown max-w-2xl space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-white/90 px-3.5 py-1 text-xs font-bold text-brand shadow-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-white/90 px-3.5 py-1 text-xs font-bold text-brand shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               Course Catalog
             </span>
@@ -75,7 +75,7 @@ function CoursesCatalogContent() {
           </div>
 
           {/* Search & Sort Bar */}
-          <div className="animate__animated animate__fadeIn anim-delay-1 mt-7 rounded-3xl border border-white/80 bg-white/95 p-4 shadow-[0_14px_38px_-18px_rgba(67,56,202,0.22)] backdrop-blur-sm">
+          <div className="animate__animated animate__fadeIn anim-delay-1 mt-7 rounded-3xl border border-white/80 bg-white/95 p-4 shadow-[0_14px_38px_-18px_rgba(15,92,82,0.2)] backdrop-blur-sm">
             <div className="grid gap-3 md:grid-cols-12 md:items-end">
               <div className="md:col-span-9">
                 <label

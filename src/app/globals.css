@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #f8f9ff;
-  --color-foreground: #14172b;
+  --color-background: #faf9f6;
+  --color-foreground: #14221f;
   --color-surface: #ffffff;
-  --color-surface-muted: #f0f2fc;
-  --color-border: #e3e7f5;
-  --color-brand: #4338ca;
-  --color-brand-hover: #3730a3;
-  --color-brand-soft: #eef2ff;
-  --color-accent: #f59e0b;
-  --color-accent-soft: #fffbeb;
+  --color-surface-muted: #f2f5f3;
+  --color-border: #e1e8e4;
+  --color-brand: #0f5c52;
+  --color-brand-hover: #0b463e;
+  --color-brand-soft: #e8f3f1;
+  --color-accent: #d97706;
+  --color-accent-soft: #fef3c7;
   --color-mint: #10b981;
   --color-mint-soft: #ecfdf5;
-  --color-muted: #5a607f;
+  --color-muted: #52615d;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
@@ -35,17 +35,17 @@
   }
 }
 
-/* Soft playful learning-platform dot grid & mesh backdrop */
+/* Soft learning-platform green mesh backdrop */
 .bg-hero-mesh {
-  background-color: #f8f9ff;
+  background-color: #faf9f6;
   background-image:
-    radial-gradient(circle at 12% 18%, rgba(67, 56, 202, 0.11), transparent 36%),
-    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.14), transparent 34%),
-    radial-gradient(circle at 74% 84%, rgba(16, 185, 129, 0.09), transparent 36%);
+    radial-gradient(circle at 12% 18%, rgba(15, 92, 82, 0.11), transparent 38%),
+    radial-gradient(circle at 86% 14%, rgba(217, 119, 6, 0.11), transparent 34%),
+    radial-gradient(circle at 72% 84%, rgba(16, 185, 129, 0.11), transparent 36%);
 }
 
 .bg-dot-pattern {
-  background-image: radial-gradient(rgba(67, 56, 202, 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(15, 92, 82, 0.1) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #eef0fa 25%, #f6f7fd 50%, #eef0fa 75%);
+  background: linear-gradient(90deg, #eaeceb 25%, #f5f7f6 50%, #eaeceb 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }

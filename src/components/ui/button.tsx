@@ -26,10 +26,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        "bg-gradient-to-r from-indigo-700 to-indigo-600 text-white hover:from-indigo-800 hover:to-indigo-700 shadow-[0_6px_18px_-6px_rgba(67,56,202,0.55)]",
-      secondary: "bg-brand-soft text-brand hover:bg-indigo-100",
+        "bg-gradient-to-r from-[#0f5c52] to-emerald-700 text-white hover:from-[#0b463e] hover:to-emerald-800 shadow-[0_6px_18px_-6px_rgba(15,92,82,0.55)]",
+      secondary: "bg-brand-soft text-brand hover:bg-[#d8eae7]",
       outline:
-        "border border-border bg-surface text-foreground hover:border-brand/40 hover:bg-brand-soft/40",
+        "border border-border bg-surface text-foreground hover:border-brand/40 hover:bg-brand-soft/45",
       ghost: "text-muted hover:bg-surface-muted hover:text-foreground",
       danger: "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
     };

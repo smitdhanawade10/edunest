@@ -35,7 +35,7 @@ export function Navbar() {
           href="/"
           className="flex items-center gap-2.5 font-display text-xl font-extrabold tracking-tight text-foreground"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-600 text-white shadow-[0_6px_16px_-6px_rgba(67,56,202,0.7)]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0f5c52] to-emerald-600 text-white shadow-[0_6px_16px_-6px_rgba(15,92,82,0.65)]">
             <GraduationCap className="h-5 w-5" />
           </span>
           <span>

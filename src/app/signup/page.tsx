@@ -77,7 +77,7 @@ function SignupForm() {
       subtitle="Join as a Parent to book verified tutors, or apply as a Teacher to publish structured courses and share your expertise."
     >
       <div className="mb-6">
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-600 text-white lg:hidden">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0f5c52] to-emerald-600 text-white lg:hidden">
           <GraduationCap className="h-5 w-5" />
         </div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">

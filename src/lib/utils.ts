@@ -71,18 +71,18 @@ export function getDashboardPath(role: Role): string {
 export function getCoverGradient(theme: Course["coverTheme"]): string {
   switch (theme) {
     case "amber":
-      return "from-amber-500 via-orange-500 to-rose-400";
+      return "from-amber-600 via-orange-500 to-amber-400";
     case "indigo":
-      return "from-indigo-700 via-indigo-600 to-violet-500";
+      return "from-teal-800 via-emerald-700 to-teal-500";
     case "rose":
-      return "from-rose-600 via-pink-500 to-orange-400";
+      return "from-rose-700 via-rose-600 to-orange-500";
     case "emerald":
-      return "from-emerald-600 via-teal-500 to-cyan-500";
+      return "from-emerald-800 via-teal-700 to-emerald-500";
     case "slate":
-      return "from-slate-800 via-indigo-800 to-blue-600";
+      return "from-slate-800 via-teal-900 to-emerald-700";
     case "teal":
     default:
-      return "from-blue-700 via-indigo-600 to-sky-500";
+      return "from-teal-900 via-[#0f5c52] to-emerald-600";
   }
 }
 

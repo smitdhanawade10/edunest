@@ -32,12 +32,12 @@ import { apiRequest } from "@/lib/api-client";
 import type { Course } from "@/lib/types";
 
 const SUBJECT_TRACKS = [
-  { name: "Mathematics", tag: "Algebra, Calculus & Logic", icon: Calculator, color: "bg-indigo-50 text-indigo-700 border-indigo-100" },
-  { name: "Physics", tag: "Motion, Forces & Optics", icon: Atom, color: "bg-sky-50 text-sky-700 border-sky-100" },
+  { name: "Mathematics", tag: "Algebra, Calculus & Logic", icon: Calculator, color: "bg-teal-50 text-[#0f5c52] border-teal-100" },
+  { name: "Physics", tag: "Motion, Forces & Optics", icon: Atom, color: "bg-emerald-50 text-emerald-700 border-emerald-100" },
   { name: "Chemistry", tag: "Organic & Lab Foundations", icon: FlaskConical, color: "bg-amber-50 text-amber-700 border-amber-100" },
-  { name: "Biology", tag: "Life Sciences & Diagrams", icon: Leaf, color: "bg-emerald-50 text-emerald-700 border-emerald-100" },
+  { name: "Biology", tag: "Life Sciences & Diagrams", icon: Leaf, color: "bg-green-50 text-green-700 border-green-100" },
   { name: "English", tag: "Essays, Reading & Fluency", icon: PenTool, color: "bg-rose-50 text-rose-700 border-rose-100" },
-  { name: "Computer Science", tag: "Coding & Problem Solving", icon: Code2, color: "bg-violet-50 text-violet-700 border-violet-100" },
+  { name: "Computer Science", tag: "Coding & Problem Solving", icon: Code2, color: "bg-slate-100 text-slate-700 border-slate-200" },
   { name: "Economics", tag: "Micro, Macro & Reasoning", icon: Globe, color: "bg-teal-50 text-teal-700 border-teal-100" },
   { name: "History", tag: "World Events & Civics", icon: BookOpen, color: "bg-orange-50 text-orange-700 border-orange-100" },
 ];
@@ -146,7 +146,7 @@ export default function HomePage() {
           <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 md:py-22 lg:grid-cols-12 lg:px-8">
             {/* Left Copy */}
             <div className="space-y-6 lg:col-span-7">
-              <div className="animate__animated animate__fadeInDown inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-white/90 px-4 py-1.5 text-xs font-bold text-brand shadow-sm backdrop-blur-sm">
+              <div className="animate__animated animate__fadeInDown inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/90 px-4 py-1.5 text-xs font-bold text-brand shadow-sm backdrop-blur-sm">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 Personalized 1-on-1 Live Mentorship
               </div>
@@ -220,7 +220,7 @@ export default function HomePage() {
               </div>
 
               {/* Main Card */}
-              <div className="relative z-10 overflow-hidden rounded-[2rem] border border-white/80 bg-white/95 p-6 shadow-[0_24px_60px_-20px_rgba(67,56,202,0.28)] backdrop-blur-md sm:p-7">
+              <div className="relative z-10 overflow-hidden rounded-[2rem] border border-white/80 bg-white/95 p-6 shadow-[0_24px_60px_-20px_rgba(15,92,82,0.24)] backdrop-blur-md sm:p-7">
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-brand">
@@ -230,13 +230,13 @@ export default function HomePage() {
                       Ready to book today
                     </p>
                   </div>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-md">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0f5c52] to-emerald-600 text-white shadow-md">
                     <BookOpenCheck className="h-6 w-6" />
                   </span>
                 </div>
 
                 <div className="mt-5 grid grid-cols-2 gap-3.5">
-                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+                  <div className="rounded-2xl border border-teal-100 bg-brand-soft/70 p-4">
                     <p className="font-display text-3xl font-extrabold text-brand">
                       {loading ? "—" : courses.length}
                     </p>
@@ -412,8 +412,8 @@ export default function HomePage() {
                 delayMs={idx * 110}
                 className="h-full"
               >
-                <div className="relative flex h-full flex-col rounded-3xl border border-border bg-surface p-7 shadow-[0_4px_20px_-12px_rgba(20,23,43,0.12)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/30">
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-600 font-display text-base font-extrabold text-white shadow-sm">
+                <div className="relative flex h-full flex-col rounded-3xl border border-border bg-surface p-7 shadow-[0_4px_20px_-12px_rgba(15,92,82,0.12)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/30">
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0f5c52] to-emerald-600 font-display text-base font-extrabold text-white shadow-sm">
                     {item.step}
                   </span>
                   <h3 className="mt-5 font-display text-xl font-bold text-foreground">
@@ -456,7 +456,7 @@ export default function HomePage() {
                 {[
                   {
                     icon: ShieldCheck,
-                    tone: "bg-indigo-50 text-brand",
+                    tone: "bg-brand-soft text-brand",
                     title: "Admin-Vetted Educators",
                     desc: "New teachers must be approved before publishing any course or accepting students.",
                   },
@@ -468,13 +468,13 @@ export default function HomePage() {
                   },
                   {
                     icon: RefreshCcw,
-                    tone: "bg-emerald-50 text-emerald-600",
+                    tone: "bg-emerald-50 text-emerald-700",
                     title: "Edit Re-Approval",
                     desc: "Whenever a course is modified, it automatically returns to admin review before going live again.",
                   },
                   {
                     icon: Lock,
-                    tone: "bg-violet-50 text-violet-700",
+                    tone: "bg-teal-50 text-teal-800",
                     title: "Cloud-Secured Roles",
                     desc: "Immutable AWS Cognito roles, httpOnly cookies, and instant server rejection of blocked users.",
                   },
@@ -604,10 +604,10 @@ export default function HomePage() {
         {/* Vibrant Final CTA */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <ScrollReveal animation="animate__zoomIn">
-            <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-br from-indigo-800 via-indigo-700 to-violet-700 px-6 py-14 text-center text-white shadow-[0_24px_60px_-20px_rgba(67,56,202,0.55)] sm:px-12 sm:py-16">
-              <div className="bg-cover-dots pointer-events-none absolute inset-0 opacity-40" />
-              <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-amber-400/25 blur-2xl" />
-              <div className="pointer-events-none absolute -bottom-14 -left-10 h-52 w-52 rounded-full bg-emerald-400/20 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-br from-[#0b463e] via-[#0f5c52] to-emerald-700 px-6 py-14 text-center text-white shadow-[0_24px_60px_-20px_rgba(15,92,82,0.5)] sm:px-12 sm:py-16">
+              <div className="bg-cover-dots pointer-events-none absolute inset-0 opacity-35" />
+              <div className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-amber-300/20 blur-2xl" />
+              <div className="pointer-events-none absolute -bottom-14 -left-10 h-52 w-52 rounded-full bg-emerald-300/25 blur-2xl" />
 
               <div className="relative">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold text-amber-200 ring-1 ring-white/25">
@@ -617,7 +617,7 @@ export default function HomePage() {
                 <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
                   Give every learner focused 1-on-1 attention
                 </h2>
-                <p className="mx-auto mt-3 max-w-xl text-sm text-indigo-100 sm:text-base">
+                <p className="mx-auto mt-3 max-w-xl text-sm text-emerald-50/90 sm:text-base">
                   Create your free Parent or Teacher account in under a minute and explore live class slots tailored to your child&apos;s goals.
                 </p>
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
