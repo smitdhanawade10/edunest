@@ -1,0 +1,13 @@
+# Plain HTTP on EC2 Elastic IP (set COOKIE_SECURE="false" in .env)
+:80 {
+	encode gzip
+	reverse_proxy app:3000
+}
+
+# If you attach a custom domain later, replace `:80` above with your domain
+# and set COOKIE_SECURE="true" in .env. Caddy will provision HTTPS automatically:
+#
+# tutoring.yourdomain.com {
+#     encode gzip
+#     reverse_proxy app:3000
+# }
