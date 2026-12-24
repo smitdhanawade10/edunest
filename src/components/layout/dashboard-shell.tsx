@@ -34,7 +34,7 @@ interface NavItem {
 const ROLE_NAV: Record<Role, NavItem[]> = {
   PARENT: [
     { href: "/parent/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/courses", label: "Browse Courses", icon: BookOpen },
+    { href: "/parent/courses", label: "Browse Courses", icon: BookOpen },
     { href: "/parent/bookings", label: "My Bookings", icon: CalendarCheck },
     { href: "/parent/profile", label: "Profile", icon: UserCog },
   ],

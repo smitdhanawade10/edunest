@@ -8,15 +8,17 @@ export function CourseCard({
   course,
   teacher,
   openSlotCount,
+  href,
 }: {
   course: Course;
   teacher?: PublicTeacher;
   openSlotCount: number;
+  href?: string;
 }) {
   const resolvedTeacher = teacher ?? course.teacher;
   return (
     <Link
-      href={`/courses/${course.id}`}
+      href={href ?? `/courses/${course.id}`}
       className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_4px_20px_-10px_rgba(15,92,82,0.12)] transition-all duration-300 hover:-translate-y-1.5 hover:border-brand/40 hover:shadow-[0_18px_36px_-14px_rgba(15,92,82,0.22)]"
     >
       <div className="overflow-hidden">

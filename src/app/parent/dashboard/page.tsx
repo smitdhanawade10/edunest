@@ -77,7 +77,7 @@ export default function ParentDashboardPage() {
                 Track upcoming classes, book open slots, and manage your schedule.
               </p>
             </div>
-            <Link href="/courses">
+            <Link href="/parent/courses">
               <Button>
                 <Compass className="h-4 w-4" />
                 Browse Courses
@@ -134,7 +134,7 @@ export default function ParentDashboardPage() {
                 title="No upcoming classes yet"
                 description="Explore our approved courses and reserve a time slot that works for your schedule."
                 action={
-                  <Link href="/courses">
+                  <Link href="/parent/courses">
                     <Button>Find a Course</Button>
                   </Link>
                 }
