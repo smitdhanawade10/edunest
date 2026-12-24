@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CalendarClock, Clock, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarClock, Clock, Loader2, Plus, Trash2 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
@@ -27,7 +27,8 @@ export default function ManageSlotsPage() {
 
   const [course, setCourse] = useState<Course | null>(null);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const [date, setDate] = useState(defaultTomorrowDate);
@@ -35,8 +36,9 @@ export default function ManageSlotsPage() {
   const [endTime, setEndTime] = useState("18:00");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (isFirst = false) => {
+    if (isFirst) setInitialLoading(true);
+    else setIsUpdating(true);
     try {
       const [courseRes, slotsRes] = await Promise.all([
         apiRequest<{ course: Course }>(`/api/courses/${params.id}`),
@@ -48,13 +50,14 @@ export default function ManageSlotsPage() {
       setCourse(null);
       setSlots([]);
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setIsUpdating(false);
     }
   }, [params.id]);
 
   useEffect(() => {
     if (currentUser?.role === "TEACHER") {
-      loadData();
+      loadData(true);
     }
   }, [currentUser, loadData]);
 
@@ -113,7 +116,7 @@ export default function ManageSlotsPage() {
           Back to my courses
         </Link>
 
-        {loading ? (
+        {initialLoading ? (
           <DashboardSkeleton />
         ) : !ownsCourse ? (
           <EmptyState
@@ -179,9 +182,17 @@ export default function ManageSlotsPage() {
             </Card>
 
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-bold text-foreground">
-                Scheduled Slots ({slots.length})
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Scheduled Slots ({slots.length})
+                </h2>
+                {isUpdating && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Updating...
+                  </span>
+                )}
+              </div>
               {slots.length === 0 ? (
                 <EmptyState
                   icon={<Clock className="h-6 w-6" />}

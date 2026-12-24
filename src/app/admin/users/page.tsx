@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Ban, Search, ShieldCheck, Users } from "lucide-react";
+import { Ban, Loader2, Search, ShieldCheck, Users } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
@@ -14,13 +14,15 @@ import { formatDate, getInitials } from "@/lib/utils";
 export default function AdminUsersPage() {
   const { currentUser, notify } = usePortal();
   const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [roleFilter, setRoleFilter] = useState<"ALL" | "PARENT" | "TEACHER" | "ADMIN">("ALL");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
+  const loadUsers = useCallback(async (isFirst = false) => {
+    if (isFirst) setInitialLoading(true);
+    else setIsUpdating(true);
     try {
       const params = new URLSearchParams();
       if (roleFilter !== "ALL") params.set("role", roleFilter);
@@ -32,17 +34,20 @@ export default function AdminUsersPage() {
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not load users.", "error");
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setIsUpdating(false);
     }
   }, [roleFilter, query, notify]);
 
   useEffect(() => {
     if (currentUser?.role !== "ADMIN") return;
+    const isFirst = initialLoading && users.length === 0;
     const timer = setTimeout(() => {
-      loadUsers();
+      loadUsers(isFirst);
     }, 200);
     return () => clearTimeout(timer);
-  }, [currentUser, loadUsers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, roleFilter, query]);
 
   async function handleToggleBlock(
     userId: string,
@@ -112,7 +117,14 @@ export default function AdminUsersPage() {
           </div>
         </Card>
 
-        {loading ? (
+        {isUpdating && !initialLoading && (
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Updating users...
+          </div>
+        )}
+
+        {initialLoading ? (
           <DashboardSkeleton />
         ) : users.length === 0 ? (
           <EmptyState
@@ -121,7 +133,7 @@ export default function AdminUsersPage() {
             description="Try a different keyword or role filter."
           />
         ) : (
-          <Card className="overflow-hidden">
+          <Card className={`overflow-hidden transition-opacity duration-200 ${isUpdating ? "opacity-60" : "opacity-100"}`}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="border-b border-border bg-background text-xs font-semibold uppercase tracking-wide text-muted">

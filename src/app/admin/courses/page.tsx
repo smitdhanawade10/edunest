@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { CourseCover } from "@/components/courses/course-cover";
@@ -18,30 +18,34 @@ import { reasonSchema } from "@/lib/validators";
 export default function AdminCoursesPage() {
   const { currentUser, notify } = usePortal();
   const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [filter, setFilter] = useState<"ALL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED">("ALL");
   const [rejectTarget, setRejectTarget] = useState<{ id: string; title: string } | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadCourses = useCallback(async () => {
-    setLoading(true);
+  const loadCourses = useCallback(async (isFirst = false) => {
+    if (isFirst) setInitialLoading(true);
+    else setIsUpdating(true);
     try {
       const data = await apiRequest<{ courses: Course[] }>(`/api/courses?status=${filter}`);
       setCourses(data.courses);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not load courses.", "error");
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setIsUpdating(false);
     }
   }, [filter, notify]);
 
   useEffect(() => {
     if (currentUser?.role === "ADMIN") {
-      loadCourses();
+      loadCourses(initialLoading);
     }
-  }, [currentUser, loadCourses]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, filter]);
 
   async function handleApprove(id: string, title: string) {
     setBusyId(id);
@@ -124,7 +128,14 @@ export default function AdminCoursesPage() {
           </div>
         </div>
 
-        {loading ? (
+        {isUpdating && !initialLoading && (
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Updating courses...
+          </div>
+        )}
+
+        {initialLoading ? (
           <DashboardSkeleton />
         ) : courses.length === 0 ? (
           <EmptyState
@@ -133,7 +144,7 @@ export default function AdminCoursesPage() {
             description="Switch filters to inspect courses in another status."
           />
         ) : (
-          <div className="space-y-4">
+          <div className={`space-y-4 transition-opacity duration-200 ${isUpdating ? "opacity-60" : "opacity-100"}`}>
             {courses.map((course) => (
               <Card key={course.id} className="overflow-hidden">
                 <div className="grid md:grid-cols-12">

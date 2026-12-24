@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, UserCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, UserCheck, XCircle } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
@@ -17,30 +17,34 @@ import { reasonSchema } from "@/lib/validators";
 export default function AdminTeachersPage() {
   const { currentUser, notify } = usePortal();
   const [teachers, setTeachers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("ALL");
   const [rejectTarget, setRejectTarget] = useState<{ id: string; name: string } | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadTeachers = useCallback(async () => {
-    setLoading(true);
+  const loadTeachers = useCallback(async (isFirst = false) => {
+    if (isFirst) setInitialLoading(true);
+    else setIsUpdating(true);
     try {
       const data = await apiRequest<{ users: User[] }>("/api/admin/users?role=TEACHER");
       setTeachers(data.users);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not load teachers.", "error");
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setIsUpdating(false);
     }
   }, [notify]);
 
   useEffect(() => {
     if (currentUser?.role === "ADMIN") {
-      loadTeachers();
+      loadTeachers(initialLoading);
     }
-  }, [currentUser, loadTeachers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser]);
 
   const visibleTeachers = teachers.filter((u) =>
     filter === "ALL" ? true : u.teacherProfile?.approvalStatus === filter
@@ -120,7 +124,14 @@ export default function AdminTeachersPage() {
           </div>
         </div>
 
-        {loading ? (
+        {isUpdating && !initialLoading && (
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Updating teachers...
+          </div>
+        )}
+
+        {initialLoading ? (
           <DashboardSkeleton />
         ) : visibleTeachers.length === 0 ? (
           <EmptyState
@@ -129,7 +140,7 @@ export default function AdminTeachersPage() {
             description="Switch filters to see other teacher applications."
           />
         ) : (
-          <div className="space-y-3">
+          <div className={`space-y-3 transition-opacity duration-200 ${isUpdating ? "opacity-60" : "opacity-100"}`}>
             {visibleTeachers.map((teacher) => {
               const profile = teacher.teacherProfile;
               return (

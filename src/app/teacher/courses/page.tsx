@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, CalendarClock, Pencil, PlusCircle, Trash2 } from "lucide-react";
+import { BookOpen, CalendarClock, Loader2, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { CourseCover } from "@/components/courses/course-cover";
@@ -16,24 +16,27 @@ import { formatPrice } from "@/lib/utils";
 export default function TeacherCoursesPage() {
   const { currentUser, notify } = usePortal();
   const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const isApproved = currentUser?.teacherProfile?.approvalStatus === "APPROVED";
 
-  const loadCourses = useCallback(async () => {
-    setLoading(true);
+  const loadCourses = useCallback(async (isFirst = false) => {
+    if (isFirst) setInitialLoading(true);
+    else setIsUpdating(true);
     try {
       const data = await apiRequest<{ courses: Course[] }>("/api/courses?mine=true");
       setCourses(data.courses);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Could not load courses.", "error");
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setIsUpdating(false);
     }
   }, [notify]);
 
   useEffect(() => {
     if (currentUser?.role === "TEACHER") {
-      loadCourses();
+      loadCourses(true);
     }
   }, [currentUser, loadCourses]);
 
@@ -73,7 +76,14 @@ export default function TeacherCoursesPage() {
           )}
         </div>
 
-        {loading ? (
+        {isUpdating && !initialLoading && (
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Updating courses...
+          </div>
+        )}
+
+        {initialLoading ? (
           <DashboardSkeleton />
         ) : courses.length === 0 ? (
           <EmptyState

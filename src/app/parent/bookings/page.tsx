@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, Clock, XCircle } from "lucide-react";
+import { CalendarCheck, Clock, Loader2, XCircle } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { usePortal } from "@/components/providers/portal-provider";
 import { Card, DashboardSkeleton, EmptyState } from "@/components/ui/card";
@@ -17,14 +17,16 @@ import { formatDate, formatPrice, formatSlotRange } from "@/lib/utils";
 export default function ParentBookingsPage() {
   const { currentUser, notify } = usePortal();
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "CANCELLED">("ALL");
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
 
-  const loadBookings = useCallback(async () => {
-    setLoading(true);
+  const loadBookings = useCallback(async (isFirst = false) => {
+    if (isFirst) setInitialLoading(true);
+    else setIsUpdating(true);
     try {
       const url = filter === "ALL" ? "/api/bookings" : `/api/bookings?status=${filter}`;
       const data = await apiRequest<{ bookings: Booking[] }>(url);
@@ -32,15 +34,17 @@ export default function ParentBookingsPage() {
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to load bookings.", "error");
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
+      setIsUpdating(false);
     }
   }, [filter, notify]);
 
   useEffect(() => {
     if (currentUser?.role === "PARENT") {
-      loadBookings();
+      loadBookings(initialLoading);
     }
-  }, [currentUser, loadBookings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, filter]);
 
   async function handleConfirmCancel() {
     if (!cancelTargetId) return;
@@ -95,7 +99,14 @@ export default function ParentBookingsPage() {
           </div>
         </div>
 
-        {loading ? (
+        {isUpdating && !initialLoading && (
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Updating bookings...
+          </div>
+        )}
+
+        {initialLoading ? (
           <DashboardSkeleton />
         ) : bookings.length === 0 ? (
           <EmptyState
@@ -107,13 +118,13 @@ export default function ParentBookingsPage() {
                 : `No ${filter.toLowerCase()} bookings right now.`
             }
             action={
-              <Link href="/courses">
+              <Link href="/parent/courses">
                 <Button>Browse Courses</Button>
               </Link>
             }
           />
         ) : (
-          <div className="space-y-3">
+          <div className={`space-y-3 transition-opacity duration-200 ${isUpdating ? "opacity-60" : "opacity-100"}`}>
             {bookings.map((booking) => {
               const slot = booking.slot;
               const course = slot?.course;
